@@ -95,6 +95,8 @@ change). Only the single `product` consult had been proven before that.
 | `docs/releases/v1-0-3.md` | ✅ Shipped 2026-07-21 — edit active rental + auth hardening + money fix. |
 | `docs/releases/v1-0-4.md` | ⏳ Published OTA 2026-07-23 — system-nav inset + text-scale clamp. **Awaiting Mom's sign-off** (`docs/reports/v1-0-4-visual-audit.md`). |
 | `docs/prd/` | PRD-1 ✅ shipped (amended A-1) · PRD-2 PDDIKTI · PRD-3 v1.1 backend · PRD-4 ⏳ delivered v1.0.4 (**amended A-1**) · PRD-5 ⏳ delivered v1.0.4 |
+| `docs/releases/v1-0-5.md` | ⏳ Delivered 2026-07-27, **awaiting publish** — PRD-8, the field-box convention. |
+| `docs/field-box-convention.md` | 🔴 **The normative rule for which fields look editable.** Read before styling any field or control — see below. |
 | `docs/releases/v1-1.md` | Undesigned — replacing Supabase with a bespoke backend |
 | `docs/known-technical-debt.md` | Standing debt register, triaged per release |
 
@@ -147,6 +149,33 @@ throws that plain object — and any caller doing `e instanceof Error ? e.messag
   shape, so the test proves your belief about the library rather than its behavior — this exact
   mock hid a real bug through two green reviews. Mock the plain-object shape.
 
+## The Field-Box Convention (`docs/field-box-convention.md`)
+
+Shipped by PRD-8 / v1.0.5. **One visual rule, defined once:** a value Mom can change sits in a **field
+box**; a value that only displays information does not. Read `docs/field-box-convention.md` before
+styling any field or control.
+
+- **The one definition site is `app/components/form/FieldBox.tsx`.** Never declare a second field-box
+  style anywhere. It supplies `colors.surface`, `colors.outline`, radius **12**, `minHeight` **52**, and
+  it is `<View style={[styles.box, style]}>{children}</View>` — no `cloneElement`, no prop injection, so
+  it structurally cannot alter what it wraps.
+- Every data-entry `<TextInput>` belongs in one. The allow-list is **exactly two** files —
+  `DetailSewaScreen` (fenced, debt #4) and `LoginScreen`. **A third entry is a scope breach, not a test
+  detail.** Controls like `SearchField` are a separate exemption (they filter, they don't record).
+
+> 🔴 **The trap that would quietly destroy this convention.** Controls (buttons, chips, steppers)
+> deliberately use **`outlineVariant` + radius 10**; Fields use **`outline` + radius 12 + `minHeight` 52`**.
+> Unifying those two token sets looks exactly like tidying up an inconsistency — and it would **actively
+> break the release**, because a bordered, filled control wearing the field-box border colour and radius
+> **reads as a field box**, and the entire proposition is *boxed = a value you can change*. The
+> difference is load-bearing, not an oversight.
+
+> ⚠️ **The automated audit cannot save you here.** AC-6 checks that the field-box **token set** is
+> declared once — it is an **exact-match** audit and is *provably blind* to a near-miss (debt **#19a**:
+> the one real rogue box in this codebase differed on every single value and was caught by a human on a
+> device). A structural detector was tried and rejected because nothing machine-readable distinguishes a
+> Field from a Control. **On this convention, the reviewer is the control, not the test.**
+
 ## Rental Math
 
 The calculation logic in `docs/02` §6 **must be correct**. Consult it before touching
@@ -168,7 +197,7 @@ any code related to:
 | Path | What |
 |------|------|
 | `apps/lavender-ops-mobile/app/screens/` | All screen components |
-| `apps/lavender-ops-mobile/app/components/form/` | Shared form primitives (SectionLabel, FieldCard, FuelGauge, Stepper, RupiahInput, PhotoRow, BottomActionBar) |
+| `apps/lavender-ops-mobile/app/components/form/` | Shared form primitives (**FieldBox**, SectionLabel, FieldCard, FuelGauge, Stepper, RupiahInput, PhotoRow, BottomActionBar) |
 | `apps/lavender-ops-mobile/app/navigators/` | MainNavigator (bottom tabs) + stack navigators |
 | `apps/lavender-ops-mobile/app/theme/` | Ignite theme — import via `useAppTheme()` hook; type screen styles with `ThemedStyle<ViewStyle>` |
 | `apps/lavender-ops-mobile/app/services/rentals/` | Connector layer (async functions, types, seed data) |
