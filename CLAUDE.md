@@ -3,7 +3,37 @@
 Internal vehicle-rental operations tool for Farrel's mom's business.
 Users: Mom (primary) + Farrel (admin). Not on the Play Store — APK sideloaded.
 
-## Current Status: v1.0.4 published ⏳ — awaiting Mom's sign-off · v1.0.3 shipped ✅
+## Global Rules — apply to every task, in every session
+
+Held **verbatim** in `docs/global-rules.md` and imported below, so the wording is never paraphrased by
+an edit to this file. Everything further down this document *refines* those rules; nothing overrides them.
+
+@docs/global-rules.md
+
+## Current Status: v1.0.5 + v1.0.4 published ⏳ — both awaiting Mom's sign-off · v1.0.3 shipped ✅
+
+**v1.0.5 published OTA 2026-07-30** (channel `preview`, runtime `1.0.0`, update group
+`53800cd0-6c09-4c77-9e76-1f41977d3a3c`, no APK / no `version` bump; **not yet merged to `master`**) —
+**"you can tell which fields you can change"**: **PRD-8** defines **one** field-box visual convention
+(`app/components/form/FieldBox.tsx`) and applies it app-wide, so a boxed value is one Mom can change and
+an unboxed one is display-only. Rode along: the v1.0.4 `fontScale` diagnostic footer **removed**, and
+`RentalDetailScreen` fixed to show the **actual** return time (`returnedAt`) rather than the planned
+`dueAt`. **65 suites / 328 tests**, `tsc` 0, lint 121. Spec: `docs/releases/v1-0-5.md` · execution record:
+`docs/reports/v1-0-5.md` (~4,000 lines) · **read `docs/field-box-convention.md` before styling any field.**
+
+> ⏳ **Published, NOT shipped. AC-12 is open** — Mom must look at `PengembalianScreen` and a form screen
+> and say, unprompted, which fields she can change. Her checklist is
+> `docs/reports/v1-0-5-visual-audit.md`, and **row A1 is the one that matters**: *"Ask Mom to change the
+> return time without showing her how."* That row is the purest test of PRD-8's premise in the app —
+> after finding F-11 removed its inline Edit control, **the box is the only signal on it**, with no caret,
+> placeholder or keyboard. If she hesitates or hunts for a button, that is a **FAIL**.
+> **One combined visit closes v1.0.4's outstanding rows too — three separate verdicts, never merged.**
+
+> 🔴 **The one thing v1.0.5 could not automate, so don't assume a green suite covers it.** **AC-6 is
+> provably blind to a *near-miss* field-box duplicate** — proven by mutation, not guessed. The only real
+> rogue box this codebase ever had differed on *every* token value and was caught by Farrel on a device.
+> A token-agnostic detector was built and rejected: it false-positives on legitimate Controls, because
+> **nothing machine-readable distinguishes a Field from a Control.** See debt **#19**.
 
 **v1.0.4 published OTA 2026-07-23** (channel `preview`, runtime `1.0.0`, update group `ba4e2219`, no APK /
 no `version` bump; merged to `master` 2026-07-25) — **"the app fits Mom's phone"**: **PRD-4** reserves the
@@ -15,13 +45,22 @@ Android system-nav inset app-wide, **PRD-5** clamps text scale at **1.5×** and 
 > never fights her), 3-button nav respected — but the **per-screen visual rows and Mom's own confirmation
 > are still owed**: `docs/reports/v1-0-4-visual-audit.md`. Don't claim "shipped" until those land.
 
-**Two things v1.0.4 leaves for whoever goes next:**
+**Two things v1.0.4 left behind — both moved in v1.0.5, neither the way you'd guess:**
 
-1. **Remove the `fontScale` diagnostic footer.** D-1b specified it as throwaway; it did its job (it turned
-   `MAX_FONT_SCALE = 1.5` from a guess into a measurement) and it is **on Mom's screen right now**.
-2. **`DetailSewaScreen` / `PengembalianScreen` still have zero automated coverage** (debt **#15**).
-   *Simpan Rental* lives in the first one, so **PRD-4 AC-1's automated coverage is zero** — a read-only
-   fence check and Farrel's device walk-through were all that stood behind the flagship criterion.
+1. ✅ **The `fontScale` diagnostic footer is GONE**, removed by v1.0.5 as D-1b always intended. It did its
+   job: it turned `MAX_FONT_SCALE = 1.5` from a guess into a measurement.
+2. ⚠️ **Half-closed, and the open half is the dangerous one.** `PengembalianScreen` now has its first-ever
+   coverage — a **46-test characterisation instrument** that was a *precondition* of v1.0.5's migration,
+   not a ride-along. 🔴 **`DetailSewaScreen` still has ZERO test files of any kind.** *Simpan Rental* and
+   tariff composition live there, so **PRD-4 AC-1's automated coverage is still exactly zero.** Debt
+   **#15** and **#4** are **partially paid and must never be struck.**
+
+> 🔴 **`DetailSewaScreen` is now the most tempting trap in the codebase.** With `FieldBox` shipped and
+> `PengembalianScreen` already migrated, it looks like a twenty-minute win. It is 48KB of tariff
+> composition behind the debt-#4 fence with no tests. **Opening two rental-math screens in one release is
+> how a fenced migration stops being fenced.** Same for `PengembalianScreen`'s local `FuelGauge` — the two
+> copies have **already diverged on `max`**, so "migrating" one is a *behavioural* change on a money path
+> wearing a refactor's clothes.
 
 > ⚠️ **When a requirement rests on a screenshot, open the screenshot.** PRD-4's third problem-statement
 > bullet (Beranda "0 pelanggan" clipped by the tab bar) was **not a defect** — a ScrollView fold at scroll
@@ -94,8 +133,8 @@ change). Only the single `product` consult had been proven before that.
 | `docs/releases/v1-0-2.md` | ✅ Shipped OTA 2026-07-15 (polish + honesty). |
 | `docs/releases/v1-0-3.md` | ✅ Shipped 2026-07-21 — edit active rental + auth hardening + money fix. |
 | `docs/releases/v1-0-4.md` | ⏳ Published OTA 2026-07-23 — system-nav inset + text-scale clamp. **Awaiting Mom's sign-off** (`docs/reports/v1-0-4-visual-audit.md`). |
-| `docs/prd/` | PRD-1 ✅ shipped (amended A-1) · PRD-2 PDDIKTI · PRD-3 v1.1 backend · PRD-4 ⏳ delivered v1.0.4 (**amended A-1**) · PRD-5 ⏳ delivered v1.0.4 |
-| `docs/releases/v1-0-5.md` | ⏳ Delivered 2026-07-27, **awaiting publish** — PRD-8, the field-box convention. |
+| `docs/prd/` | PRD-1 ✅ shipped (amended A-1) · PRD-2 PDDIKTI · PRD-3 v1.1 backend · PRD-4 ⏳ delivered v1.0.4 (**amended A-1**) · PRD-5 ⏳ delivered v1.0.4 · PRD-6 **gated behind PRD-8, not started** · PRD-7 Beranda · PRD-8 ⏳ delivered v1.0.5 (**amended A-1, A-2**) |
+| `docs/releases/v1-0-5.md` | ⏳ Published OTA 2026-07-30 — PRD-8, the field-box convention. **Awaiting Mom's sign-off** (`docs/reports/v1-0-5-visual-audit.md`). Not yet merged to `master`. |
 | `docs/field-box-convention.md` | 🔴 **The normative rule for which fields look editable.** Read before styling any field or control — see below. |
 | `docs/releases/v1-1.md` | Undesigned — replacing Supabase with a bespoke backend |
 | `docs/known-technical-debt.md` | Standing debt register, triaged per release |

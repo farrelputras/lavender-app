@@ -411,8 +411,12 @@ describe("cancel discards edit-session changes", () => {
 // planned one, once a rental is COMPLETED. This bug survived 8 dispatches and 284 green tests
 // because every prior test stopped at the screen boundary that captures returnedAt — none
 // checked what RentalDetailScreen does with it. See docs/reports/v1-0-5.md dispatch 8.
-describe("Waktu Sewa — Kembali/Dikembalikan row (v1.0.5 dispatch 8)", () => {
-  it("COMPLETED with a returnedAt that differs from dueAt: shows the ACTUAL value under 'Dikembalikan', never the planned dueAt", async () => {
+// v1.0.5 dispatch 12: the label itself was later unified to read "Kembali" in every state (it
+// used to read "Dikembalikan" once COMPLETED with a returnedAt) so this row agrees with the
+// value's name on PengembalianScreen. The DATE assertions below (actual vs. planned) are
+// unaffected — only the label text changed.
+describe("Waktu Sewa — Kembali row (v1.0.5 dispatch 8, label unified in dispatch 12)", () => {
+  it("COMPLETED with a returnedAt that differs from dueAt: shows the ACTUAL value under 'Kembali', never the planned dueAt", async () => {
     const dueAt = new Date("2026-07-02T00:00:00Z")
     const returnedAt = new Date("2026-07-03T05:30:00Z") // deliberately different from dueAt
     const rental = makeRental({ status: "COMPLETED", dueAt, returnedAt })
@@ -420,15 +424,14 @@ describe("Waktu Sewa — Kembali/Dikembalikan row (v1.0.5 dispatch 8)", () => {
 
     const { formatHeaderDate, formatTime } = require("@/utils/format")
 
-    // The actual value renders...
-    expect(getByText("Dikembalikan")).toBeDefined()
+    // The actual value renders, under the same "Kembali" label every other state uses...
+    expect(getByText("Kembali")).toBeDefined()
     expect(
       getByText(`${formatHeaderDate(returnedAt)} · ${formatTime(returnedAt)}`),
     ).toBeDefined()
 
     // ...and the planned value does NOT appear anywhere the actual value belongs.
     expect(queryByText(`${formatHeaderDate(dueAt)} · ${formatTime(dueAt)}`)).toBeNull()
-    expect(queryByText("Kembali")).toBeNull()
   })
 
   it("ACTIVE (negative assertion): 'Kembali' label + dueAt, error color when overdue, Terlambat banner — all unchanged", async () => {
@@ -441,7 +444,6 @@ describe("Waktu Sewa — Kembali/Dikembalikan row (v1.0.5 dispatch 8)", () => {
     const { hoursLate } = require("@/utils/rentalMath")
 
     expect(getByText("Kembali")).toBeDefined()
-    expect(queryByText("Dikembalikan")).toBeNull()
     const valueNode = getByText(`${formatHeaderDate(dueAt)} · ${formatTime(dueAt)}`)
     expect(valueNode).toBeDefined()
     const flattenedStyle = require("react-native").StyleSheet.flatten(valueNode.props.style)

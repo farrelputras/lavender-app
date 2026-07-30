@@ -404,7 +404,9 @@ describe("Waktu Sewa: a genuinely-captured returnedAt is what a COMPLETED rental
     await waitFor(() => expect(getByText("Detail Rental")).toBeDefined())
 
     const { formatHeaderDate, formatTime } = require("@/utils/format")
-    expect(getByText("Dikembalikan")).toBeDefined()
+    // v1.0.5 dispatch 12: this row's label was unified to read "Kembali" in every state (used
+    // to read "Dikembalikan" here) so it agrees with PengembalianScreen's name for this value.
+    expect(getByText("Kembali")).toBeDefined()
     expect(getByText(`${formatHeaderDate(returnedAt)} · ${formatTime(returnedAt)}`)).toBeDefined()
     expect(queryByText(`${formatHeaderDate(dueAt)} · ${formatTime(dueAt)}`)).toBeNull()
   })

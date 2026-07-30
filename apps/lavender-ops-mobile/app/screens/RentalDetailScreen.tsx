@@ -302,11 +302,14 @@ export function RentalDetailScreen({ navigation, route }: AppStackScreenProps<"R
     vehicle?.category === "MOBIL" ? "directions-car" : "two-wheeler"
   const overdue = isOverdue(rental)
   // v1.0.5 dispatch 8 (P1 fix): a COMPLETED rental with a captured returnedAt must show the
-  // ACTUAL return under "Dikembalikan" — never the originally-planned dueAt (the bug this
-  // fixes). Any other case — ACTIVE/CANCELLED, or a legacy COMPLETED row with no returnedAt —
-  // keeps today's exact "Kembali" / dueAt output, byte-for-byte unchanged.
+  // ACTUAL return, never the originally-planned dueAt (the bug this fixes). Any other case —
+  // ACTIVE/CANCELLED, or a legacy COMPLETED row with no returnedAt — keeps today's exact
+  // dueAt output, byte-for-byte unchanged.
+  // v1.0.5 dispatch 12: the label itself no longer varies by state. PengembalianScreen already
+  // calls this same value "Kembali"; this row now agrees with it in every state, so one value
+  // has one name everywhere. Only the DATE selection below still depends on showActualReturn.
   const showActualReturn = rental.status === "COMPLETED" && rental.returnedAt != null
-  const kembaliLabel = showActualReturn ? "Dikembalikan" : "Kembali"
+  const kembaliLabel = "Kembali"
   const kembaliDate = showActualReturn ? (rental.returnedAt as Date) : rental.dueAt
 
   return (
@@ -426,7 +429,7 @@ export function RentalDetailScreen({ navigation, route }: AppStackScreenProps<"R
               </Text>
             </View>
             <View style={styles.waktuDivider} />
-            {/* Kembali / Dikembalikan */}
+            {/* Kembali — dueAt while planned, returnedAt once COMPLETED (v1.0.5 dispatch 12) */}
             <View style={styles.waktuRow}>
               <Text style={[textStyles.labelMd, { color: colors.onSurfaceVariant }]}>
                 {kembaliLabel}
