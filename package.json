@@ -1,6 +1,9 @@
 {
   "name": "lavender-monorepo",
   "private": true,
+  "scripts": {
+    "docs:check": "node scripts/check-doc-budgets.mjs"
+  },
   "workspaces": [
     "apps/*",
     "packages/*"
