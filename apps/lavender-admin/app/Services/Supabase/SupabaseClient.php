@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * The only place in the panel that builds a Supabase URL. Reads use PostgREST views,
- * writes use existing RPCs — never table INSERT/UPDATE/DELETE (D-4).
+ * writes use RPCs or — where the DB owns no computation — plain table calls (D-18).
  */
 final class SupabaseClient
 {
@@ -32,6 +32,26 @@ final class SupabaseClient
     public function rpc(string $name, array $args = []): void
     {
         $this->request('post', "/rest/v1/rpc/{$name}", $args);
+    }
+
+    /**
+     * RLS-gated insert into an operational table (D-18: no DB-side computation involved).
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public function insert(string $table, array $values): void
+    {
+        $this->request('post', "/rest/v1/{$table}", $values);
+    }
+
+    /**
+     * RLS-gated update of one row by id (D-18).
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public function update(string $table, string $id, array $values): void
+    {
+        $this->request('patch', "/rest/v1/{$table}?id=eq.".rawurlencode($id), $values);
     }
 
     /**

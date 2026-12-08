@@ -11,8 +11,8 @@ use Filament\Tables\Contracts\HasTable;
 use UnitEnum;
 
 /**
- * Read-only list page over a Supabase PostgREST view. Filament's `Table::records()`
- * is the supported custom-data path, so no Eloquent model exists for these views.
+ * List page over a Supabase PostgREST view. Filament's `Table::records()` is the
+ * supported custom-data path, so no Eloquent model exists for these views.
  */
 abstract class SupabaseListPage extends Page implements HasTable
 {
@@ -56,8 +56,29 @@ abstract class SupabaseListPage extends Page implements HasTable
      */
     protected function callRpc(string $name, array $args, string $success): void
     {
+        $this->attempt(fn () => app(SupabaseClient::class)->rpc($name, $args), $success);
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     */
+    protected function insertRow(string $table, array $values, string $success): void
+    {
+        $this->attempt(fn () => app(SupabaseClient::class)->insert($table, $values), $success);
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     */
+    protected function updateRow(string $table, string $id, array $values, string $success): void
+    {
+        $this->attempt(fn () => app(SupabaseClient::class)->update($table, $id, $values), $success);
+    }
+
+    private function attempt(callable $write, string $success): void
+    {
         try {
-            app(SupabaseClient::class)->rpc($name, $args);
+            $write();
         } catch (SupabaseException $exception) {
             Notification::make()->danger()->title('Gagal')->body($exception->getMessage())->send();
 

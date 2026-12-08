@@ -58,6 +58,46 @@ class SupabaseClientTest extends TestCase
             && $request->header('Authorization') === ['Bearer user-jwt']);
     }
 
+    public function test_insert_sends_a_post_to_the_table_with_the_given_values(): void
+    {
+        Http::fake(['supabase.test/*' => Http::response([['id' => 'user-1']], 201)]);
+        $this->withSession(['supabase.access_token' => 'user-jwt']);
+
+        app(SupabaseClient::class)->insert('users', ['name' => 'Budi', 'phone' => '0812']);
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://supabase.test/rest/v1/users'
+            && $request->method() === 'POST'
+            && $request->header('apikey') === ['test-anon-key']
+            && $request->header('Authorization') === ['Bearer user-jwt']
+            && $request->data() === ['name' => 'Budi', 'phone' => '0812']);
+    }
+
+    public function test_update_sends_a_patch_filtered_by_id(): void
+    {
+        Http::fake(['supabase.test/*' => Http::response(null, 204)]);
+        $this->withSession(['supabase.access_token' => 'user-jwt']);
+
+        app(SupabaseClient::class)->update('users', 'user-1', ['nickname' => 'Bud']);
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://supabase.test/rest/v1/users?id=eq.user-1'
+            && $request->method() === 'PATCH'
+            && $request->header('Authorization') === ['Bearer user-jwt']
+            && $request->data() === ['nickname' => 'Bud']);
+    }
+
+    public function test_failed_insert_throws_the_server_message(): void
+    {
+        Http::fake([
+            'supabase.test/*' => Http::response(['code' => '23505', 'message' => 'duplicate key value violates unique constraint'], 409),
+        ]);
+        $this->withSession(['supabase.access_token' => 'user-jwt']);
+
+        $this->expectException(SupabaseException::class);
+        $this->expectExceptionMessage('duplicate key value violates unique constraint');
+
+        app(SupabaseClient::class)->insert('vehicles', ['plate' => 'BK 1 AA']);
+    }
+
     public function test_failed_rpc_throws_the_server_message(): void
     {
         Http::fake([

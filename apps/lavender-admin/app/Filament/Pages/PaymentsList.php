@@ -34,6 +34,25 @@ final class PaymentsList extends SupabaseListPage
         return $table
             ->records(fn (): array => $this->paymentRows())
             ->paginated(false)
+            ->headerActions([
+                Action::make('create_payment')
+                    ->label('Catat pembayaran')
+                    ->icon(Heroicon::OutlinedPlus)
+                    ->modalDescription('Hanya sewa AKTIF dan hutang AKTIF yang bisa dibayar dari panel.')
+                    ->schema([
+                        Select::make('parent')
+                            ->label('Untuk')
+                            ->options(fn (): array => $this->parentOptions())
+                            ->searchable()
+                            ->required(),
+                        TextInput::make('amount')->label('Jumlah (Rp)')->numeric()->required()->minValue(1),
+                        Select::make('method')->label('Metode')->options(self::METHODS)->required(),
+                        TextInput::make('methodDescription')->label('Keterangan metode')->requiredIf('method', 'LAINNYA'),
+                        DateTimePicker::make('paidAt')->label('Dibayar pada')->seconds(true)->format('Y-m-d H:i:s')->default(now())->required(),
+                        Textarea::make('notes')->label('Catatan')->rows(3),
+                    ])
+                    ->action(fn (array $data) => $this->insertRow('payments', $this->paymentPayload($data), 'Pembayaran dicatat.')),
+            ])
             ->columns([
                 TextColumn::make('context')->label('Untuk'),
                 TextColumn::make('amount')->label('Jumlah')->money('IDR'),
@@ -87,6 +106,49 @@ final class PaymentsList extends SupabaseListPage
                         'Pembayaran dihapus.',
                     )),
             ]);
+    }
+
+    /**
+     * Only ACTIVE rentals and AKTIF hutang: a payment insert on a COMPLETED rental would
+     * change total_paid without recomputing the linked hutang (needs rpc_create_payment).
+     *
+     * @return array<string, string>
+     */
+    private function parentOptions(): array
+    {
+        $options = [];
+
+        foreach ($this->fetch('v_rentals') as $rental) {
+            if (($rental['status'] ?? null) === 'ACTIVE') {
+                $options['rental:'.$rental['id']] = 'Sewa '.substr((string) $rental['id'], 0, 8);
+            }
+        }
+
+        foreach ($this->fetch('v_hutang') as $hutang) {
+            if (($hutang['status'] ?? null) === 'AKTIF') {
+                $options['hutang:'.$hutang['id']] = 'Hutang '.($hutang['user_name'] ?? '');
+            }
+        }
+
+        return $options;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function paymentPayload(array $data): array
+    {
+        [$parent, $id] = explode(':', (string) $data['parent'], 2);
+
+        return [
+            ($parent === 'rental' ? 'rental_id' : 'hutang_id') => $id,
+            'amount' => (int) $data['amount'],
+            'method' => $data['method'],
+            'method_description' => filled($data['methodDescription'] ?? null) ? $data['methodDescription'] : null,
+            'paid_at' => Carbon::parse((string) $data['paidAt'])->toIso8601String(),
+            'notes' => filled($data['notes'] ?? null) ? $data['notes'] : null,
+        ];
     }
 
     /**
