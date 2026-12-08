@@ -22,7 +22,8 @@ header still read "Phase 2 — running" after the release had published.
 | `docs/prd/PRD-N-<slug>.md` | **120** | `docs/prd/PRD-N-<slug>-notes.md` |
 | `docs/releases/<v>.md` | **80** | — (overflow belongs in the PRD or the plan) |
 | `docs/known-technical-debt.md` | **100** | `docs/debt/<n>-<slug>.md` |
-| `CLAUDE.md` | **220** | `docs/traps.md` (`@`-imported) |
+| `docs/status.md` | **80** | — (open items are rewritten, never appended; closed ones go to the ledger) |
+| `CLAUDE.md` | **220** | `docs/traps.md` (referenced, **not** `@`-imported — an import would keep the whole file in every session) |
 
 Exempt from every budget: `-log.md`, `-notes.md`, `-tests.md`, `-visual-audit.md`, `-dispatch-*.md`,
 `-lead-session-*.md`, `docs/releases/README.md`, and everything under `docs/superpowers/`.

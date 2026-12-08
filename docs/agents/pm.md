@@ -27,7 +27,8 @@ slice. Sizing that slice is your core job:
 - **The floor is coherent + verifiable + worth shipping — not "big."** A one-PRD release that clears
   the floor is *done*; do not pad it to feel substantial. Equally, when two ready items ship cleanly on
   the same delivery model, bundling them is right, not scope-creep.
-- **Pull ride-along candidates from `docs/known-technical-debt.md`** every release — but each earns its
+- **Pull ride-along candidates from `docs/known-technical-debt.md`** (a 24-row index; each item's prose
+  is `docs/debt/<n>-<slug>.md`) every release — but each earns its
   seat on **blast radius**, not convenience or theme. Fold in low-risk, isolated items; keep out
   anything that widens the release's review surface into unrelated high-risk code (rental math,
   whole-client behaviour changes), *even when it's thematically adjacent*. The strongest ride-along is

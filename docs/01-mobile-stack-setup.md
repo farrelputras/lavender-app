@@ -6,7 +6,7 @@
 > for history and learning — it records where the project *started*, not how it is *now*.
 > Do not follow the appendix as setup guidance.
 >
-> **Canonical references:** operational guide → `CLAUDE.md`; connector-contract rules and
+> **Canonical references:** operational guide → `apps/lavender-ops-mobile/CLAUDE.md`; connector-contract rules and
 > rental math → `docs/02-demo-development.md`; the app-migration record → `docs/superpowers/plans/2026-05-25-ignite-migration.md`.
 
 ---
@@ -34,7 +34,7 @@ The earlier `apps/mobile/` prototype was migrated into this workspace during the
 | **Testing** | Jest (`jest-expo`) + `@testing-library/react-native`; Maestro for e2e flows (`.maestro/`) | |
 | **Debugging** | Reactotron | |
 | **Distribution** | EAS Build APK, sideloaded (no Play Store) | Mom runs the `preview` APK. |
-| **Updates** | OTA via `expo-updates` (channel `preview`) | `runtimeVersion` policy is `appVersion`; see the CLAUDE.md OTA section before shipping. |
+| **Updates** | OTA via `expo-updates` (channel `preview`) | `runtimeVersion` policy is `appVersion`; see the OTA section in `apps/lavender-ops-mobile/CLAUDE.md` before shipping. |
 | **Node** | Node 22 (repo `.nvmrc`) | The app's `engines` allows `>=20`. |
 
 ### The one rule that matters most
@@ -42,8 +42,8 @@ The earlier `apps/mobile/` prototype was migrated into this workspace during the
 The **connector-contract layer** (`app/services/rentals/`) is the core architectural convention:
 the UI never touches raw data — every read/write goes through an `async` connector function
 (`getRentals()`, `createRental()`, …) with a locked signature. This is what keeps the
-in-memory → Supabase story a connector-only change. Full rules: `CLAUDE.md` → "Connector-Contract
-Rules" and `docs/02-demo-development.md` §3. Rental math lives in `docs/02` §6.
+in-memory → Supabase story a connector-only change. Full rules: `apps/lavender-ops-mobile/CLAUDE.md`
+→ "Connector-Contract Rules" and `docs/02-demo-development.md` §3. Rental math lives in `docs/02` §6.
 
 ### What changed from the original scaffold (the learning bit)
 

@@ -90,7 +90,7 @@ client-only edit. There are two shapes, and the choice belongs to the design ses
 - **Server-side** — a new or replacement view. Pulls in a migration, a `developer-backend`
   dispatch, and the `CREATE OR REPLACE` review discipline from debt #9.
 
-**Connector signatures are locked** (CLAUDE.md, connector rule 2). Whichever shape wins, the route is
+**Connector signatures are locked** (`apps/lavender-ops-mobile/CLAUDE.md`, connector rule 2). Whichever shape wins, the route is
 to **add** a connector, never to change `getRentalsDueToday`'s signature or return type.
 
 **`getRentalsDueToday` would be orphaned.** `BerandaScreen` is its only caller (plus two test files).

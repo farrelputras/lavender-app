@@ -6,10 +6,17 @@ Internal vehicle-rental operations tool for Farrel's mom's business.
 
 ---
 
-## Where the app lives
+## The two apps
 
-The shipping app is **`apps/lavender-ops-mobile/`** — Expo SDK 55 + React Native 0.83 on the
-**Ignite** stack (React Navigation), with Supabase for auth/data and EAS for APK + OTA delivery.
+| App | Who | What |
+|---|---|---|
+| `apps/lavender-ops-mobile/` | Mom (primary) | The shipping ops app. Expo SDK 55 + React Native 0.83 on the **Ignite** stack (React Navigation), Supabase for auth/data, EAS for APK + OTA delivery. |
+| `apps/lavender-admin/` | Farrel | **Laravel 13 + Filament 5** panel for managing Supabase data. Does **not** replace Supabase. Scaffold only — not wired to the database yet. |
+
+One Supabase project behind both. The mobile app reaches it only through its connector layer, and the
+money rules in `docs/02-demo-development.md` §6 (`Sisa`, tariff composition, auto-debt) must hold — so
+any write the panel makes to payments, rentals or debts has to preserve them too. That is a constraint
+on the panel, not a settled design.
 
 > An earlier `apps/mobile/` prototype (Expo Router) was fully migrated into
 > `apps/lavender-ops-mobile/` and then removed. The migration record — with a file-by-file source →
@@ -18,7 +25,7 @@ The shipping app is **`apps/lavender-ops-mobile/`** — Expo SDK 55 + React Nati
 
 ---
 
-## Getting started
+## Getting started — mobile app
 
 ```powershell
 cd apps/lavender-ops-mobile
@@ -49,8 +56,23 @@ pnpm ota:publish --message "..."   # JS/asset OTA to the preview channel
 Mom runs the `preview` APK and picks up OTA updates on launch. When native deps change, bump
 `version` in `app.json` and ship a fresh APK; JS-only changes go out over OTA.
 
-See **`CLAUDE.md`** for the full operational guide — the connector-contract rules, rental math,
-the OTA / `runtimeVersion` model, and the database-migration workflow.
+See **`apps/lavender-ops-mobile/CLAUDE.md`** for the full operational guide — the connector-contract
+rules, rental math, the OTA / `runtimeVersion` model, and the database-migration workflow. The root
+`CLAUDE.md` holds the repo-wide rules and points at each app's own instruction file.
+
+---
+
+## Getting started — admin panel
+
+```powershell
+cd apps/lavender-admin
+composer setup     # install PHP + JS deps, create .env, key:generate, migrate, npm run build
+composer dev       # serve the app (php artisan dev + vite)
+composer test      # PHPUnit
+```
+
+Requires **PHP 8.3+** and **Composer** (`php -v`, `composer -V`). Laravel Boost guidelines for this
+app live in `apps/lavender-admin/AGENTS.md` — read them before touching any file under that directory.
 
 ---
 
@@ -59,11 +81,12 @@ the OTA / `runtimeVersion` model, and the database-migration workflow.
 ```
 lavender-app/
 ├── apps/
-│   └── lavender-ops-mobile/   ← the shipping app (Ignite / React Navigation)
+│   ├── lavender-ops-mobile/   ← the shipping app (Ignite / React Navigation)
+│   └── lavender-admin/        ← Filament panel for managing Supabase data (scaffold)
 ├── packages/
 │   └── shared/                ← shared types / business logic (future)
 ├── docs/                      ← specs, per-release notes, technical-debt register
-├── CLAUDE.md                  ← operational source of truth
+├── CLAUDE.md                  ← repo-wide rules + which file to read per app
 └── README.md
 ```
 

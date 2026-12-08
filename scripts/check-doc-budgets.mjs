@@ -30,6 +30,7 @@ const DETAIL_SUFFIX = /-(log|notes|tests|visual-audit|dispatch|lead-session)[-\w
 
 const FILE_RULES = [
   { file: "docs/known-technical-debt.md", budget: 100 },
+  { file: "docs/status.md", budget: 80 },
   { file: "CLAUDE.md", budget: 220 },
 ]
 

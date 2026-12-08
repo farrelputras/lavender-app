@@ -4,8 +4,8 @@ Shipped-release facts that used to live in the root `CLAUDE.md`. Moved here 2026
 carries **rules and open state**, not history. Nothing was dropped in the move.
 
 Per-release detail lives in the spec (`docs/releases/v1-0-N.md`) and the execution record
-(`docs/reports/v1-0-N.md`). **Open releases and their outstanding obligations stay in CLAUDE.md** —
-this file is the closed record.
+(`docs/reports/v1-0-N.md`). **Open releases and their outstanding obligations stay in
+`docs/status.md`** — this file is the closed record.
 
 | Rel | Date | State | Channel / runtime / update group | Tests | Docs |
 |---|---|---|---|---|---|
@@ -17,7 +17,7 @@ this file is the closed record.
 | **v1.0.0** | — | ✅ shipped as the APK | **APK, sideloaded** | — | `docs/superpowers/specs/2026-05-26-v1-roadmap-design.md` · `docs/feedback-and-improvements.md` (Phase 7) |
 
 No release after v1.0.0 shipped an APK or bumped `version` — all OTA. Why that matters is a standing
-rule, kept in CLAUDE.md § Commands.
+rule, kept in `docs/traps.md`.
 
 ## What each release did
 
@@ -42,8 +42,8 @@ applied, 3 verification scripts run against production, live smoke test on Mom's
 2. **A money regression fix** — `rpc_close_rental` was summing payments *without* excluding
    soft-deleted ones. `0014` added that filter deliberately; `0015` dropped it while replacing the
    whole body to add one `tujuan` line. Live from `0015` until 2026-07-21, but a post-fix audit found
-   **zero realized damage** (no completed rentals existed yet). The rule this bought is in CLAUDE.md
-   § Database Migrations (`CREATE OR REPLACE` has no partial edit).
+   **zero realized damage** (no completed rentals existed yet). The rule this bought is in
+   `docs/traps.md` (`CREATE OR REPLACE` has no partial edit).
 
 **v1.0.2 — theme polish + honesty.** Extracted `showToast` to a shared util, fixed the Hutang chevron
 overlapping its status pill, adopted the shared `SearchField` in User/PilihUser, wired "Daftarkan User
