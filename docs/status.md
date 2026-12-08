@@ -39,4 +39,6 @@ GoTrue login → JWT → PostgREST. No PRD, no release, no hosting.
   (D-18) — `docs/reports/admin-panel-v1.md`.
 - **Still open:** full rental edit, hutang `jumlah_awal` edit, and a payment on a COMPLETED rental —
   each needs an RPC that does not exist yet (a future backend owns Supabase writes for both apps).
-  39/39 panel tests pass; **no live smoke test has been run**.
+  39/39 panel tests pass, plus a **self-cleaning live smoke test** on 2026-12-08 (all nine write paths
+  and the four delete RPCs against the production project; row counts returned to baseline). The Filament
+  screens themselves have not been clicked in a browser.

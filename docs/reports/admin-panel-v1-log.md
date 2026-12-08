@@ -90,3 +90,16 @@ Round 2 findings applied too:
   deleted (the log line above would otherwise have been false).
 - `test_create_rental_is_refused_...` now also asserts no `rpc_create_rental` was sent, matching its
   payment twin.
+
+## Live smoke test (authorised by Farrel, 2026-12-08)
+
+Run against the production Supabase project on throwaway rows, cleaned up in a `finally`:
+insert user → insert vehicle → `rpc_create_rental` (vehicle flipped `DISEWA`, confirmed via
+`v_vehicle_summaries`) → insert payment (payment id read back from `v_rentals.payments`, since
+`insert()` discards the response body) → `rpc_update_payment` (75000) → `rpc_delete_payment` →
+`rpc_update_rental` (notes) → PATCH `vehicles` (notes) → insert `hutang` (`AKTIF`) → the four
+`rpc_admin_delete_*`. Baseline before: 15 users / 30 vehicles / 1 hutang / 10 rentals / 10 rental-list /
+0 due-today. After: identical, zero rows carrying a smoke id, and `payments` had no leftover row.
+
+Gap this leaves: nothing clicked the Filament UI. What is proven live is the transport and the DB
+contract, not form rendering or modal dialogs.

@@ -7,8 +7,20 @@ Supersedes v0's scope line (`admin-panel-v0.md` D-5) without rewriting it.
 - **Goal:** complete **create/edit** for sewa, user, kendaraan, hutang and pembayaran in
   `apps/lavender-admin/`, with **zero Supabase schema change**.
 - **Status:** ✅ **Delivered 2026-12-08.** Plan approved `[by-Farrel]`. 39/39 panel tests pass
-  (baseline 21 + 18 new), Pint clean. No live smoke test — `[by-Farrel]`, panel tests only.
+  (baseline 21 + 18 new), Pint clean. **Live smoke test run 2026-12-08** — see below.
 - **Not a release:** no version, no OTA, no Mom-facing acceptance. Local dev only.
+
+## Live smoke test (2026-12-08, production project)
+
+Ran the full write cycle through `SupabaseClient` — the same calls the panel actions make — on throwaway
+rows, then deleted them. Login ok; four read views ok; nine write steps ok (insert user, insert vehicle,
+`rpc_create_rental` → vehicle flipped `DISEWA`, insert payment, `rpc_update_payment`,
+`rpc_delete_payment`, `rpc_update_rental`, PATCH vehicle, insert hutang → `AKTIF`); all four delete RPCs
+ok. Row counts returned to baseline exactly (15 users · 30 vehicles · 1 hutang · 10 rentals · 10
+rental-list · 0 due-today) and a direct `payments` query found no leftovers.
+
+Not covered: the Filament screens themselves were never clicked — no browser smoke test. The RPCs and
+table writes are proven; form rendering and modal behaviour are proven only by the Livewire tests.
 
 ## Decisions
 
