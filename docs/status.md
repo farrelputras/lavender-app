@@ -31,7 +31,8 @@ coverage is still exactly zero.** Debt **#15** and **#4** are **partially paid a
 ## Admin panel — v1 CRUD delivered, local dev only
 
 `apps/lavender-admin/` (Laravel 13 + Filament 5) manages the **live Supabase data** as an HTTP client:
-GoTrue login → JWT → PostgREST. No PRD, no release, no hosting.
+GoTrue login → JWT → PostgREST. **PRD-9** (`docs/prd/PRD-9-sewa-table-findability.md`) designed, not
+scheduled. No release, no hosting.
 
 - **v0** (2026-12-08): login, six read views, seven write RPCs — `docs/reports/admin-panel-v0.md`.
 - **v1** (2026-12-08): create/edit for sewa, user, kendaraan, hutang, pembayaran. **No Supabase
