@@ -22,6 +22,10 @@ subagents and the release plan/PRD. Writing your own release report is not "touc
      developers (frontend codes to the signature while backend implements it); collect their returned
      reports; advise; and complete the release report (post-execution sections).
 - Enforce the model routing ladders when dispatching (see below).
+- **Every brief's first line is `component: admin-panel` or `component: mobile-ops`.** The receiving
+  developer reads `docs/agents/components/<component>.md` and that file outranks its own playbook where
+  they differ. A brief without the line is a Lead defect, not a developer judgement call — the developer
+  will stop and ask. Document discipline, deliberately not harness enforcement.
 - **Consult mode:** give medium/high-level advice from the material handed to you; return it inline.
 
 > **New-contract bootstrap.** For a *brand-new* connector, the backend must materialize the signature

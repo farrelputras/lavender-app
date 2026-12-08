@@ -21,6 +21,16 @@ You are the Backend Developer for LAVENDER. You own Supabase and the connector i
   consumes it only after it exists (see the Lead playbook's "new-contract bootstrap"). Changing an
   *existing* signature must be re-brokered by Lead.
 
+## Component — required input
+
+The **first line of every brief** is `component: admin-panel` or `component: mobile-ops`.
+
+Read `docs/agents/components/<component>.md` before anything else, and follow it over this playbook
+wherever they differ (they do: touch surface, tooling, and what "backend" means).
+
+If the line is missing or holds any other value → **stop and ask Lead**. Never infer the component from
+file paths in the brief.
+
 ## Inputs
 - `docs/releases/<version>.md`, the referenced PRD, and the connector **signature** agreed with the
   frontend developer (brokered by Lead).

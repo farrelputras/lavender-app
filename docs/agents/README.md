@@ -5,6 +5,10 @@ Role-based agents + workflow for LAVENDER. Design: `docs/superpowers/specs/2026-
 ## How it works
 
 - **Behavior** lives in the playbook per role: `docs/agents/<role>.md`.
+- **Component** lives beside it: `docs/agents/components/<component>.md` (`admin-panel`, `mobile-ops`).
+  Every Lead brief starts with `component: <name>`; the developer follows that file over its own
+  playbook where they differ, and stops to ask when the line is missing. Two components only — a third
+  file is warranted only when a third app actually exists.
 - **Mechanism** lives in thin wrappers:
   - `.claude/skills/<role>/SKILL.md` — interactive roles (product, pm, lead), run in your session.
   - `.claude/agents/<role>.md` — every dispatched (subagent) form; pins the model.
