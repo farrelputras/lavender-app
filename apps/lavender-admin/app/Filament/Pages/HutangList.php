@@ -34,7 +34,6 @@ final class HutangList extends SupabaseListPage
                         Select::make('user_id')
                             ->label('User')
                             ->options(fn (): array => collect($this->fetch('v_user_summaries'))->pluck('name', 'id')->all())
-                            ->searchable()
                             ->required(),
                         TextInput::make('jumlah_awal')->label('Jumlah awal (Rp)')->numeric()->required()->minValue(1),
                         Textarea::make('notes')->label('Catatan')->rows(3),

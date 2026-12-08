@@ -11,7 +11,6 @@ use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 final class RentalsList extends SupabaseListPage
@@ -38,7 +37,6 @@ final class RentalsList extends SupabaseListPage
                         Select::make('user_id')
                             ->label('Penyewa')
                             ->options(fn (): array => collect($this->fetch('v_user_summaries'))->pluck('name', 'id')->all())
-                            ->searchable()
                             ->required(),
                         Select::make('vehicle_id')
                             ->label('Kendaraan')
@@ -46,7 +44,6 @@ final class RentalsList extends SupabaseListPage
                                 ->where('status', 'TERSEDIA')
                                 ->mapWithKeys(fn (array $vehicle): array => [$vehicle['id'] => $vehicle['name'].' · '.$vehicle['plate']])
                                 ->all())
-                            ->searchable()
                             ->required(),
                         DateTimePicker::make('start_at')->label('Mulai')->seconds(false)->format('Y-m-d H:i:s')->required(),
                         DateTimePicker::make('due_at')->label('Jatuh tempo')->seconds(false)->format('Y-m-d H:i:s')->required(),
@@ -65,8 +62,8 @@ final class RentalsList extends SupabaseListPage
                         'id' => (string) Str::uuid(),
                         'userId' => $data['user_id'],
                         'vehicleId' => $data['vehicle_id'],
-                        'startAt' => Carbon::parse((string) $data['start_at'])->toIso8601String(),
-                        'dueAt' => Carbon::parse((string) $data['due_at'])->toIso8601String(),
+                        'startAt' => $this->wallTimeToIso((string) $data['start_at']),
+                        'dueAt' => $this->wallTimeToIso((string) $data['due_at']),
                         'paketHari' => (int) $data['paket_hari'],
                         'paketJam' => (int) $data['paket_jam'],
                         'tarif' => (int) $data['tarif'],
@@ -124,6 +121,14 @@ final class RentalsList extends SupabaseListPage
                         'Sewa dihapus.',
                     )),
             ]);
+    }
+
+    private function vehicleIsAvailable(string $vehicleId): bool
+    {
+        return collect($this->fetch('v_vehicle_summaries'))->contains(
+            fn (array $vehicle): bool => ($vehicle['id'] ?? null) === $vehicleId
+                && ($vehicle['status'] ?? null) === 'TERSEDIA',
+        );
     }
 
     /**

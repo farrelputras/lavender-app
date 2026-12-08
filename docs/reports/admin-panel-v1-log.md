@@ -49,3 +49,28 @@ composition in PHP).
 
 `b675b67 feat(admin): create and edit for users, vehicles, hutang, payments and rentals` — 10 files,
 +748/−5.
+
+## Review round (cavecrew-reviewer on `b675b67^..07c632a`)
+
+Seven findings, all applied. Two were real holes, not polish:
+
+- **Stale-modal writes (D-25).** Both create modals filtered their parent options when the modal *opened*
+  and posted whatever sat in state, so a rental closed in the mobile app between open and submit still
+  got a payment. Fixed by relying on the `Rule::in` rule Filament derives from the evaluated options at
+  validation time — proven by two new tests (`assertHasFormErrors(['vehicle_id'])`, `['parent']`), each
+  asserting nothing was posted. A hand-written re-check in the action was written first and then removed:
+  it was the same check twice.
+- **Timezone (D-26).** `Carbon::parse` on picker state used the app's UTC default, so a WIB operator
+  typing `08:00` wrote `08:00Z`. One `wallTimeToIso()` in `SupabaseListPage` now parses wall time as
+  `Asia/Jakarta`; the payment prefill uses `now('Asia/Jakarta')` and the edit form converts the stored
+  instant back to WIB before showing it. Tests assert `+07:00`.
+- **`searchable()` dropped on every `Select`.** Its options closure re-ran per keystroke, i.e. one to two
+  full-view GETs per character (`v_rentals` carries every payment/charge JSON). The lists are tens of
+  rows; typing a filter bought nothing.
+- `attempt()` and `fetch()` now catch `ConnectionException` alongside `SupabaseException`, so a flaky link
+  shows the danger notification instead of a 500.
+- LAINNYA-without-description is now covered by a test (form blocks it, nothing posted).
+- Test fixtures use real enum values (`MOBIL`) and all three rates, so a bad enum or a lost rate fails.
+
+Re-verified after the round: `php artisan test --compact` → **38/38 passed**, 144 assertions;
+`vendor/bin/pint --dirty` clean; `pnpm run docs:check` within budget.

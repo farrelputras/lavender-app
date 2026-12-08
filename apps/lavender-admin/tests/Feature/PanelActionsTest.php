@@ -71,7 +71,7 @@ class PanelActionsTest extends TestCase
                     'amount' => 50000,
                     'method' => 'CASH',
                     'methodDescription' => null,
-                    'paidAt' => '2026-12-01T10:00:00+00:00',
+                    'paidAt' => '2026-12-01T10:00:00+07:00',
                     'notes' => 'dp',
                 ],
             ]);
@@ -162,7 +162,7 @@ class PanelActionsTest extends TestCase
 
     public function test_edit_vehicle_to_tersedia_is_refused_while_an_active_rental_uses_it(): void
     {
-        $this->fakeViews(rentedVehicleId: self::VEHICLE_ID);
+        $this->fakeViews(rentalOverrides: ['vehicle_id' => self::VEHICLE_ID]);
 
         Livewire::test(VehiclesList::class)
             ->callAction(TestAction::make('edit_vehicle')->table(self::VEHICLE_ID), self::vehicleForm())
@@ -212,22 +212,7 @@ class PanelActionsTest extends TestCase
         $this->fakeViews();
 
         Livewire::test(RentalsList::class)
-            ->callAction(TestAction::make('create_rental')->table(), [
-                'user_id' => self::USER_ID,
-                'vehicle_id' => self::VEHICLE_ID,
-                'start_at' => '2026-12-01 08:00:00',
-                'due_at' => '2026-12-02 08:00:00',
-                'paket_hari' => 1,
-                'paket_jam' => '0',
-                'tarif' => 350000,
-                'add_on_description' => '',
-                'add_on_amount' => 0,
-                'discount' => 0,
-                'notes' => '',
-                'tujuan' => '',
-                'bensin_kotak' => 4,
-                'km' => null,
-            ]);
+            ->callAction(TestAction::make('create_rental')->table(), self::rentalForm());
 
         Http::assertSent(function (Request $request): bool {
             if ($request->url() !== 'https://supabase.test/rest/v1/rpc/rpc_create_rental') {
@@ -240,8 +225,8 @@ class PanelActionsTest extends TestCase
                 && collect($payload)->except('id')->all() === [
                     'userId' => self::USER_ID,
                     'vehicleId' => self::VEHICLE_ID,
-                    'startAt' => '2026-12-01T08:00:00+00:00',
-                    'dueAt' => '2026-12-02T08:00:00+00:00',
+                    'startAt' => '2026-12-01T08:00:00+07:00',
+                    'dueAt' => '2026-12-02T08:00:00+07:00',
                     'paketHari' => 1,
                     'paketJam' => 0,
                     'tarif' => 350000,
@@ -253,6 +238,40 @@ class PanelActionsTest extends TestCase
                     'tujuan' => null,
                 ];
         });
+    }
+
+    public function test_create_rental_is_refused_when_the_vehicle_is_no_longer_available(): void
+    {
+        $this->fakeViews(vehicleOverrides: ['status' => 'DISEWA']);
+
+        Livewire::test(RentalsList::class)
+            ->callAction(TestAction::make('create_rental')->table(), self::rentalForm())
+            ->assertHasFormErrors(['vehicle_id']);
+    }
+
+    public function test_create_payment_is_refused_when_the_rental_is_no_longer_active(): void
+    {
+        $this->fakeViews(rentalOverrides: ['status' => 'COMPLETED']);
+
+        Livewire::test(PaymentsList::class)
+            ->callAction(TestAction::make('create_payment')->table(), self::paymentForm('rental:'.self::RENTAL_ID))
+            ->assertHasFormErrors(['parent']);
+
+        Http::assertNotSent(fn (Request $request): bool => $request->url() === 'https://supabase.test/rest/v1/payments');
+    }
+
+    public function test_create_payment_requires_a_method_description_for_lainnya(): void
+    {
+        $this->fakeViews();
+
+        $form = self::paymentForm('rental:'.self::RENTAL_ID);
+        $form['method'] = 'LAINNYA';
+
+        Livewire::test(PaymentsList::class)
+            ->callAction(TestAction::make('create_payment')->table(), $form)
+            ->assertHasFormErrors(['methodDescription']);
+
+        Http::assertNotSent(fn (Request $request): bool => $request->url() === 'https://supabase.test/rest/v1/payments');
     }
 
     public function test_create_hutang_posts_a_manual_hutang_without_a_rental(): void
@@ -360,7 +379,7 @@ class PanelActionsTest extends TestCase
                 'amount' => 25000,
                 'method' => 'CASH',
                 'method_description' => null,
-                'paid_at' => '2026-12-01T10:00:00+00:00',
+                'paid_at' => '2026-12-01T10:00:00+07:00',
                 'notes' => 'cicil',
             ];
         }
@@ -375,13 +394,40 @@ class PanelActionsTest extends TestCase
         ];
     }
 
-    private function fakeViews(?string $rentedVehicleId = null): void
+    /**
+     * @return array<string, mixed>
+     */
+    private static function rentalForm(): array
+    {
+        return [
+            'user_id' => self::USER_ID,
+            'vehicle_id' => self::VEHICLE_ID,
+            'start_at' => '2026-12-01 08:00:00',
+            'due_at' => '2026-12-02 08:00:00',
+            'paket_hari' => 1,
+            'paket_jam' => '0',
+            'tarif' => 350000,
+            'add_on_description' => '',
+            'add_on_amount' => 0,
+            'discount' => 0,
+            'notes' => '',
+            'tujuan' => '',
+            'bensin_kotak' => 4,
+            'km' => null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $rentalOverrides
+     * @param  array<string, mixed>  $vehicleOverrides
+     */
+    private function fakeViews(array $rentalOverrides = [], array $vehicleOverrides = []): void
     {
         Http::fake([
             'supabase.test/rest/v1/v_rentals_due_today?*' => Http::response([]),
-            'supabase.test/rest/v1/v_rentals?*' => Http::response([[
+            'supabase.test/rest/v1/v_rentals?*' => Http::response([array_merge([
                 'id' => self::RENTAL_ID,
-                'vehicle_id' => $rentedVehicleId,
+                'vehicle_id' => null,
                 'status' => 'ACTIVE',
                 'start_at' => '2026-12-01T00:00:00+00:00',
                 'due_at' => '2026-12-09T00:00:00+00:00',
@@ -396,7 +442,7 @@ class PanelActionsTest extends TestCase
                     'paidAt' => '2026-12-01T10:00:00+00:00',
                     'notes' => null,
                 ]],
-            ]]),
+            ], $rentalOverrides)]),
             'supabase.test/rest/v1/v_rental_list?*' => Http::response([[
                 'id' => self::RENTAL_ID,
                 'user_name' => 'Budi',
@@ -411,14 +457,16 @@ class PanelActionsTest extends TestCase
                 'active_rentals_count' => 0,
                 'debt_amount' => 0,
             ]]),
-            'supabase.test/rest/v1/v_vehicle_summaries?*' => Http::response([[
+            'supabase.test/rest/v1/v_vehicle_summaries?*' => Http::response([array_merge([
                 'id' => self::VEHICLE_ID,
                 'name' => 'Avanza',
                 'plate' => 'BK 1 AA',
-                'category' => 'MPV',
+                'category' => 'MOBIL',
                 'status' => 'TERSEDIA',
+                'rate_6h' => 150000,
+                'rate_12h' => 220000,
                 'rate_24h' => 350000,
-            ]]),
+            ], $vehicleOverrides)]),
             'supabase.test/rest/v1/v_hutang?*' => Http::response([[
                 'id' => self::HUTANG_ID,
                 'user_name' => 'Budi',
