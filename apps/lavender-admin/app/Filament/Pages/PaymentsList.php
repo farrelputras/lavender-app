@@ -47,7 +47,7 @@ final class PaymentsList extends SupabaseListPage
                         TextInput::make('amount')->label('Jumlah (Rp)')->numeric()->required()->minValue(1),
                         Select::make('method')->label('Metode')->options(self::METHODS)->required(),
                         TextInput::make('methodDescription')->label('Keterangan metode')->requiredIf('method', 'LAINNYA'),
-                        DateTimePicker::make('paidAt')->label('Dibayar pada')->seconds(true)->format('Y-m-d H:i:s')->default(now('Asia/Jakarta')->format('Y-m-d H:i:s'))->required(),
+                        DateTimePicker::make('paidAt')->label('Dibayar pada')->seconds(true)->format('Y-m-d H:i:s')->default(now()->format('Y-m-d H:i:s'))->required(),
                         Textarea::make('notes')->label('Catatan')->rows(3),
                     ])
                     ->action(fn (array $data) => $this->insertRow('payments', $this->paymentPayload($data), 'Pembayaran dicatat.')),
@@ -75,7 +75,7 @@ final class PaymentsList extends SupabaseListPage
                         'amount' => $record['amount'],
                         'method' => $record['method'],
                         'methodDescription' => $record['methodDescription'],
-                        'paidAt' => Carbon::parse((string) $record['paidAt'])->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s'),
+                        'paidAt' => Carbon::parse((string) $record['paidAt'])->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s'),
                         'notes' => $record['notes'],
                     ])
                     ->action(fn (array $record, array $data) => $this->callRpc(
@@ -86,7 +86,7 @@ final class PaymentsList extends SupabaseListPage
                                 'amount' => (int) $data['amount'],
                                 'method' => $data['method'],
                                 'methodDescription' => filled($data['methodDescription'] ?? null) ? $data['methodDescription'] : null,
-                                'paidAt' => $this->wallTimeToIso((string) $data['paidAt']),
+                                'paidAt' => Carbon::parse((string) $data['paidAt'])->toIso8601String(),
                                 'notes' => $data['notes'] ?? null,
                             ],
                         ],
@@ -145,7 +145,7 @@ final class PaymentsList extends SupabaseListPage
             'amount' => (int) $data['amount'],
             'method' => $data['method'],
             'method_description' => filled($data['methodDescription'] ?? null) ? $data['methodDescription'] : null,
-            'paid_at' => $this->wallTimeToIso((string) $data['paidAt']),
+            'paid_at' => Carbon::parse((string) $data['paidAt'])->toIso8601String(),
             'notes' => filled($data['notes'] ?? null) ? $data['notes'] : null,
         ];
     }

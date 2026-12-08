@@ -183,6 +183,15 @@ class PanelActionsTest extends TestCase
             ->assertNotified('Gagal');
     }
 
+    public function test_payment_edit_form_prefills_the_stored_instant_as_wib_wall_time(): void
+    {
+        $this->fakeViews();
+
+        Livewire::test(PaymentsList::class)
+            ->mountTableAction('update_payment', self::PAYMENT_ID)
+            ->assertSchemaStateSet(['paidAt' => '2026-12-01 17:00:00']);
+    }
+
     public function test_create_payment_for_an_active_rental_posts_a_rental_payment(): void
     {
         $this->fakeViews();
@@ -247,6 +256,8 @@ class PanelActionsTest extends TestCase
         Livewire::test(RentalsList::class)
             ->callAction(TestAction::make('create_rental')->table(), self::rentalForm())
             ->assertHasFormErrors(['vehicle_id']);
+
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/rpc/rpc_create_rental'));
     }
 
     public function test_create_payment_is_refused_when_the_rental_is_no_longer_active(): void

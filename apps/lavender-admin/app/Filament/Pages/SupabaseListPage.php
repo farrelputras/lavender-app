@@ -9,7 +9,6 @@ use Filament\Pages\Page;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Carbon;
 use UnitEnum;
 
 /**
@@ -88,14 +87,5 @@ abstract class SupabaseListPage extends Page implements HasTable
         }
 
         Notification::make()->success()->title($success)->send();
-    }
-
-    /**
-     * DateTimePicker state is the wall time an operator typed in WIB (UTC+7). Parsing it with
-     * the app's UTC default would shift every timestamp seven hours.
-     */
-    protected function wallTimeToIso(string $value): string
-    {
-        return Carbon::parse($value, 'Asia/Jakarta')->toIso8601String();
     }
 }

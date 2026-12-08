@@ -58,9 +58,9 @@ Non-2xx body is `{code,message,details,hint}` — surface `message`; the RPCs ra
   ACTIVE rental uses the car (D-23), and both create-rental / create-payment `Select`s carry live-fetched
   options so Filament's `Rule::in` rejects a stale pick (D-25). Never widen those options without
   keeping the same freshness.
-- `DateTimePicker` stores the wall time an operator typed, and the app timezone is UTC. Parse through
-  `SupabaseListPage::wallTimeToIso()` (`Asia/Jakarta`) — a bare `Carbon::parse` writes timestamps 7h
-  off, and every due-today / late comparison inherits the shift (D-26).
+- `DateTimePicker` stores the wall time an operator typed with no offset, and table columns render in
+  `FilamentTimezone::get()`. Both read `config('app.timezone')`, which is `Asia/Jakarta` (D-26) — changing
+  it to UTC re-introduces a silent 7h shift in every timestamp the panel writes *and* displays.
 - `.env` holds real credentials. Never print them, never copy them into a file, never commit them.
 - Changing any existing RPC body is a full-body rewrite — debt **#9** interim rule: name every changed
   behavioural line in the header and review by diffing old body against new.

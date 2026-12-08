@@ -6,8 +6,8 @@ Supersedes v0's scope line (`admin-panel-v0.md` D-5) without rewriting it.
 
 - **Goal:** complete **create/edit** for sewa, user, kendaraan, hutang and pembayaran in
   `apps/lavender-admin/`, with **zero Supabase schema change**.
-- **Status:** ✅ **Delivered 2026-12-08.** Plan approved `[by-Farrel]`. 38/38 panel tests pass
-  (baseline 21 + 17 new), Pint clean. No live smoke test — `[by-Farrel]`, panel tests only.
+- **Status:** ✅ **Delivered 2026-12-08.** Plan approved `[by-Farrel]`. 39/39 panel tests pass
+  (baseline 21 + 18 new), Pint clean. No live smoke test — `[by-Farrel]`, panel tests only.
 - **Not a release:** no version, no OTA, no Mom-facing acceptance. Local dev only.
 
 ## Decisions
@@ -22,7 +22,7 @@ Supersedes v0's scope line (`admin-panel-v0.md` D-5) without rewriting it.
 | D-23 | Vehicle edit refuses `TERSEDIA` while an ACTIVE rental uses that vehicle. Nothing in the DB blocks setting a rented vehicle available, and `rpc_create_rental` performs no stock check — the guard lives in the panel | `[by-agent]` |
 | D-24 | Hutang create from the panel is **manual only** (`rental_id = null`). Auto-debt comes from `rpc_close_rental` | `[by-agent]` |
 | D-25 | A `Select` whose options are **live-fetched** is the enforcement point for "still ACTIVE / still TERSEDIA", not just a dropdown. Filament derives a `Rule::in` from the evaluated options at validation time, so a stale modal fails on submit; no hand-written re-check in the action | `[by-agent]` |
-| D-26 | Picker state is **WIB wall time**. `DateTimePicker` runs in the app's UTC default and stores the typed string as-is, so every timestamp is parsed once in `SupabaseListPage::wallTimeToIso()` with `Asia/Jakarta` and prefilled from `now('Asia/Jakarta')` | `[by-agent]` |
+| D-26 | **`config/app.php` timezone is `Asia/Jakarta`**, not UTC. The panel is a WIB business tool: pickers, `now()`, table date columns and `Carbon::parse` then all agree, so no per-call-site timezone argument exists anywhere | `[by-agent]` |
 
 ## What each page does now
 

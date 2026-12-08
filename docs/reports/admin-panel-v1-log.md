@@ -40,7 +40,7 @@ composition in PHP).
 
 ## Verification
 
-- `php artisan test --compact` → **35/35 passed**, 121 assertions (21 baseline + 14 new).
+- `php artisan test --compact` → **39/39 passed**, 147 assertions (21 baseline + 18 new).
 - `vendor/bin/pint --dirty --format agent` → fixed 1 file (formatting only), suite re-run green after.
 - No live smoke test — Farrel chose panel tests only `[by-Farrel]`. Every write path is asserted at the
   HTTP boundary with `Http::fake`; nothing was run against the live Supabase in this phase.
@@ -60,10 +60,14 @@ Seven findings, all applied. Two were real holes, not polish:
   validation time — proven by two new tests (`assertHasFormErrors(['vehicle_id'])`, `['parent']`), each
   asserting nothing was posted. A hand-written re-check in the action was written first and then removed:
   it was the same check twice.
-- **Timezone (D-26).** `Carbon::parse` on picker state used the app's UTC default, so a WIB operator
-  typing `08:00` wrote `08:00Z`. One `wallTimeToIso()` in `SupabaseListPage` now parses wall time as
-  `Asia/Jakarta`; the payment prefill uses `now('Asia/Jakarta')` and the edit form converts the stored
-  instant back to WIB before showing it. Tests assert `+07:00`.
+- **Timezone (D-26).** The panel ran on Laravel's UTC default, so a WIB operator typing `08:00` wrote
+  `08:00Z` **and** every date column rendered the same 7h shift. Fixed at the root: `config/app.php`
+  `timezone` is `Asia/Jakarta`. One earlier attempt parsed the picker strings with an explicit
+  `Asia/Jakarta` argument in a helper; the config change made it redundant and it was removed, leaving
+  one place that decides the timezone instead of four. Tests assert `+07:00` on every write and that the
+  payment edit form prefills a stored `10:00Z` as `17:00` WIB.
+- **Table date columns.** With the config change, `FilamentTimezone::get()` resolves to `Asia/Jakarta`, so
+  the five `dateTime()` columns display WIB without touching each column.
 - **`searchable()` dropped on every `Select`.** Its options closure re-ran per keystroke, i.e. one to two
   full-view GETs per character (`v_rentals` carries every payment/charge JSON). The lists are tens of
   rows; typing a filter bought nothing.
@@ -72,5 +76,17 @@ Seven findings, all applied. Two were real holes, not polish:
 - LAINNYA-without-description is now covered by a test (form blocks it, nothing posted).
 - Test fixtures use real enum values (`MOBIL`) and all three rates, so a bad enum or a lost rate fails.
 
-Re-verified after the round: `php artisan test --compact` → **38/38 passed**, 144 assertions;
+Re-verified after the rounds: `php artisan test --compact` → **39/39 passed**, 147 assertions;
 `vendor/bin/pint --dirty` clean; `pnpm run docs:check` within budget.
+
+Round 2 findings applied too:
+
+- **Table columns were still UTC.** The write path was fixed but `dateTime()` columns render in
+  `FilamentTimezone::get()`, i.e. `config('app.timezone')`. Both were corrected by one config line
+  (`Asia/Jakarta`), which then made the timezone helper redundant — deleted rather than kept as a second
+  source of truth. New test `test_payment_edit_form_prefills_the_stored_instant_as_wib_wall_time` proves
+  the edit form round-trips (stored `10:00Z` → shown `17:00`).
+- `RentalsList::vehicleIsAvailable()` was dead code left over from the removed hand-written guard —
+  deleted (the log line above would otherwise have been false).
+- `test_create_rental_is_refused_...` now also asserts no `rpc_create_rental` was sent, matching its
+  payment twin.

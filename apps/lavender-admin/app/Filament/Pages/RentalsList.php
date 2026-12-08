@@ -11,6 +11,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 final class RentalsList extends SupabaseListPage
@@ -62,8 +63,8 @@ final class RentalsList extends SupabaseListPage
                         'id' => (string) Str::uuid(),
                         'userId' => $data['user_id'],
                         'vehicleId' => $data['vehicle_id'],
-                        'startAt' => $this->wallTimeToIso((string) $data['start_at']),
-                        'dueAt' => $this->wallTimeToIso((string) $data['due_at']),
+                        'startAt' => Carbon::parse((string) $data['start_at'])->toIso8601String(),
+                        'dueAt' => Carbon::parse((string) $data['due_at'])->toIso8601String(),
                         'paketHari' => (int) $data['paket_hari'],
                         'paketJam' => (int) $data['paket_jam'],
                         'tarif' => (int) $data['tarif'],
@@ -121,14 +122,6 @@ final class RentalsList extends SupabaseListPage
                         'Sewa dihapus.',
                     )),
             ]);
-    }
-
-    private function vehicleIsAvailable(string $vehicleId): bool
-    {
-        return collect($this->fetch('v_vehicle_summaries'))->contains(
-            fn (array $vehicle): bool => ($vehicle['id'] ?? null) === $vehicleId
-                && ($vehicle['status'] ?? null) === 'TERSEDIA',
-        );
     }
 
     /**

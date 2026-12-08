@@ -39,4 +39,4 @@ GoTrue login → JWT → PostgREST. No PRD, no release, no hosting.
   (D-18) — `docs/reports/admin-panel-v1.md`.
 - **Still open:** full rental edit, hutang `jumlah_awal` edit, and a payment on a COMPLETED rental —
   each needs an RPC that does not exist yet (a future backend owns Supabase writes for both apps).
-  35/35 panel tests pass; **no live smoke test has been run**.
+  39/39 panel tests pass; **no live smoke test has been run**.
