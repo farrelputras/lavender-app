@@ -18,14 +18,16 @@ skills** — `.agents/skills/` is not a skill path. Read them as files, exactly 
 
 | Rule | Why |
 |---|---|
-| Panel is an **HTTP client** to Supabase: GoTrue login → JWT → PostgREST `rpc()`. Never a Postgres connection | one enforcement point stays in the DB |
-| Every write goes through an **existing RPC**. Never `INSERT`/`UPDATE`/`DELETE` a Supabase table | §6 money rules live inside the RPC bodies |
+| Panel is an **HTTP client** to Supabase: GoTrue login → JWT → PostgREST. Never a Postgres connection | one enforcement point stays in the DB |
+| **DB owns a computation → RPC. Otherwise → PostgREST table write under the existing `ops\|admin` RLS policies** (D-18, amended from v0's "always RPC") | §6 money rules stay inside the RPC bodies; a write the DB does not compute has no RPC to reuse |
+| Never write `rentals`, or a payment on a COMPLETED rental, by table call | those need `rpc_create_rental` / `rpc_update_payment` / `recompute_rental_hutang`; a raw insert skips them |
 | `SUPABASE_SERVICE_ROLE_KEY` is forbidden anywhere | it bypasses RLS **and** the RPC auth gates |
 | Laravel's `database/migrations` never touches `public`. sqlite stays Laravel's own store | two migration systems over one DB is drift |
-| Filament: read-only list pages + `requiresConfirmation()` actions. No Eloquent `save()` against Supabase | a resource edit page is a direct table write wearing a UI |
+| No Supabase migration is created from this app — the repo-root `supabase/` owns the schema | decided 2026-12-08; a future backend owns both platforms' writes |
+| Filament: custom `Page` + `Table::records()` with action forms. No Eloquent `save()` against Supabase | a resource edit page is a direct table write wearing a UI |
 | Local dev only (no hosting/deploy) | Farrel's scope call |
 
-Source of every rule above: `docs/reports/admin-panel-v0.md` (D-1…D-12).
+Source of every rule above: `docs/reports/admin-panel-v0.md` (D-1…D-12) and `admin-panel-v1.md` (D-18…D-24).
 
 ## PostgREST facts already verified against the live DB
 
@@ -46,6 +48,13 @@ Non-2xx body is `{code,message,details,hint}` — surface `message`; the RPCs ra
   `0005_views_rpcs.sql:2` and `0011_view_grants.sql:5` claim otherwise and are wrong.
 - `anon` can currently read three of those views (no JWT). That is debt **#25**, deferred by Farrel —
   **do not "fix" it** as part of panel work.
+- `hutang.status` is trigger-owned (`trg_fn_recompute_hutang_status` fires on payment writes only). A
+  direct `hutang` UPDATE of `jumlah_awal` leaves AKTIF/LUNAS stale — the panel edits `notes` only.
+- A payment INSERT on a COMPLETED rental skips `recompute_rental_hutang` (only
+  `rpc_update_payment` / `rpc_delete_payment` call it). The panel offers ACTIVE rentals and AKTIF hutang
+  as parents only; do not widen that without `rpc_create_payment`.
+- Nothing in the DB links `vehicles.status` to an ACTIVE rental, and `rpc_create_rental` has no stock
+  check — the panel's own guard is what stops a rented vehicle being marked TERSEDIA.
 - `.env` holds real credentials. Never print them, never copy them into a file, never commit them.
 - Changing any existing RPC body is a full-body rewrite — debt **#9** interim rule: name every changed
   behavioural line in the header and review by diffing old body against new.

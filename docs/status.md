@@ -28,8 +28,15 @@ a *precondition* of v1.0.5's migration, not a ride-along. 🔴 **`DetailSewaScre
 files of any kind.** *Simpan Rental* and tariff composition live there, so **PRD-4 AC-1's automated
 coverage is still exactly zero.** Debt **#15** and **#4** are **partially paid and must never be struck.**
 
-## Admin panel — not started
+## Admin panel — v1 CRUD delivered, local dev only
 
-`apps/lavender-admin/` is a scaffold only (Laravel 13 + Filament 5, committed 2026-12-08, default sqlite).
-Its purpose is to let Farrel **manage Supabase data** — it does not replace Supabase. No PRD, no release,
-no docs yet.
+`apps/lavender-admin/` (Laravel 13 + Filament 5) manages the **live Supabase data** as an HTTP client:
+GoTrue login → JWT → PostgREST. No PRD, no release, no hosting.
+
+- **v0** (2026-12-08): login, six read views, seven write RPCs — `docs/reports/admin-panel-v0.md`.
+- **v1** (2026-12-08): create/edit for sewa, user, kendaraan, hutang, pembayaran. **No Supabase
+  migration**; DB-owned computations still go through RPCs, everything else is an RLS table write
+  (D-18) — `docs/reports/admin-panel-v1.md`.
+- **Still open:** full rental edit, hutang `jumlah_awal` edit, and a payment on a COMPLETED rental —
+  each needs an RPC that does not exist yet (a future backend owns Supabase writes for both apps).
+  35/35 panel tests pass; **no live smoke test has been run**.
