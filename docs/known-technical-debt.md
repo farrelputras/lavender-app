@@ -41,3 +41,4 @@ Each item's prose — evidence, decisions, and the argument for its status — l
 | 22 | The `durationToPaket` reuse trap — the next "free" actual-duration will be wrong | open | v1.0.6 | [detail](debt/22-durationtopaket-reuse-trap.md) |
 | 23 | Delivery-process debt carried out of v1.0.5 | open | — | [detail](debt/23-delivery-process-debt.md) |
 | 24 | `RentalDetailScreen.test.tsx` carries a dangling binding and probably-vacuous assertions | open | v1.0.6 | [detail](debt/24-rentaldetail-test-dangling-binding.md) |
+| 25 | `anon` can read three views with no JWT — views are owner-privileged, so RLS never applies | open — **deferred by Farrel** | — | [detail](debt/25-anon-reads-views.md) |

@@ -130,3 +130,28 @@ Re-confirmed independently the same day: the deployed body of `rpc_close_rental`
 | C | **Headline.** A soft-deleted payment covering the rest of the bill no longer suppresses the hutang: closing yields `jumlah_awal = 60000`, matching what the screen promised. Under the bug, `IF v_sisa > 0` skips the INSERT and **no hutang exists at all** |
 | D | Inverse control: a genuinely fully-paid rental still creates **no** hutang — proof the filter was not inverted |
 | E | Fixtures swept, `_test103d_*` helpers dropped (they spoof `auth.uid()`; leaving one is a full authorization bypass) |
+
+### `admin-panel-v0-access.sql`
+
+The G-1 probe for `docs/reports/admin-panel-v0.md` (D-1…D-10): the Filament panel will be an HTTP
+client to this same Supabase project (GoTrue login → PostgREST `rpc()` as the admin JWT, never a
+direct table writer, never `service_role`). Proves a real `admin` identity can read the four views,
+call `rpc_get_dashboard_summary()`, and call every write RPC; and that `ops` is still rejected where
+the RPC gates on admin.
+
+Unlike the other scripts, impersonation here also does `SET ROLE authenticated` (and `anon`) **inside**
+the helper. `db query` runs as `postgres`, which has `BYPASSRLS`, so a view read as owner would pass
+trivially — the role switch is what makes A/B non-vacuous.
+
+**Run against production Supabase (`tuufzjxoprjsrrkagncz`) on 2026-12-08 — all sections passed.**
+Independent residue sweep (separate query): 0 `TEST_V0AP` rows across all six tables, 0 `_testv0*`
+functions or relations in `public`.
+
+| Section | What it proves |
+|---|---|
+| A | `admin` reads all four views. **Mechanism:** each view has `reloptions = NULL` (NOT `security_invoker`) and owner `postgres` with `BYPASSRLS`, so **base-table RLS is not applied** — access is gated only by the view `GRANT`. `authenticated` has SELECT on all four |
+| A (finding) | `anon` has SELECT on `v_rentals`, `v_vehicle_summaries`, `v_rentals_due_today` (`relacl`) and **reads them with no JWT** (10 rentals, 30 vehicles). Only `v_user_summaries` is closed to `anon`. A non-operator `authenticated` uid also reads all rows. Reported to Lead as a live exposure; not fixed here (changing live grants/gates needs authorization) |
+| B | `admin` calls `rpc_get_dashboard_summary()` and gets a non-empty object |
+| C | `admin` calls all seven write RPCs successfully: `rpc_update_rental`, `rpc_update_payment`, `rpc_delete_payment`, `rpc_admin_delete_rental` (also releases the vehicle), `_hutang`, `_user`, `_vehicle` |
+| D | Non-vacuous gate: `admin` notes-edit on a COMPLETED rental succeeds, `ops` on the same rental RAISEs `unauthorized` (edit does not apply); `ops` `rpc_admin_delete_hutang` RAISEs `unauthorized` and the row survives |
+| E | Fixtures swept to zero, `_testv0_*` helpers dropped and confirmed absent |
