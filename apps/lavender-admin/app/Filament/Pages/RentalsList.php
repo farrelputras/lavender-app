@@ -13,12 +13,15 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use UnitEnum;
 
 final class RentalsList extends SupabaseListPage
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
     protected static ?string $navigationLabel = 'Sewa';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Transaksi';
 
     protected static ?string $title = 'Sewa';
 

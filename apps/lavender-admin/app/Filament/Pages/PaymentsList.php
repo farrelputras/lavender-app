@@ -12,6 +12,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Carbon;
+use UnitEnum;
 
 /**
  * Payments exist only inside v_rentals.payments / v_hutang.payments, so this page
@@ -25,9 +26,11 @@ final class PaymentsList extends SupabaseListPage
 
     protected static ?string $navigationLabel = 'Pembayaran';
 
+    protected static string|UnitEnum|null $navigationGroup = 'Transaksi';
+
     protected static ?string $title = 'Pembayaran';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 2;
 
     public function table(Table $table): Table
     {

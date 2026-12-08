@@ -1,25 +1,22 @@
 <?php
 
-namespace App\Filament\Pages;
+namespace App\Filament\Widgets;
 
-use BackedEnum;
-use Filament\Support\Icons\Heroicon;
+use App\Filament\Concerns\QueriesSupabaseViews;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Filament\Widgets\TableWidget;
 
-final class DueTodayList extends SupabaseListPage
+final class DueTodayTable extends TableWidget
 {
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
+    use QueriesSupabaseViews;
 
-    protected static ?string $navigationLabel = 'Jatuh tempo hari ini';
-
-    protected static ?string $title = 'Jatuh tempo hari ini';
-
-    protected static ?int $navigationSort = 4;
+    protected int|string|array $columnSpan = 'full';
 
     public function table(Table $table): Table
     {
         return $table
+            ->heading('Jatuh tempo hari ini')
             ->records(fn (): array => $this->withKeys($this->fetch('v_rentals_due_today')))
             ->paginated(false)
             ->columns([

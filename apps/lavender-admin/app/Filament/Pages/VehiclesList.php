@@ -29,7 +29,7 @@ final class VehiclesList extends SupabaseListPage
 
     protected static ?string $title = 'Kendaraan';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 2;
 
     public function table(Table $table): Table
     {

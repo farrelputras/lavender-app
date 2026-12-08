@@ -19,7 +19,7 @@ final class HutangList extends SupabaseListPage
 
     protected static ?string $title = 'Hutang';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 3;
 
     public function table(Table $table): Table
     {

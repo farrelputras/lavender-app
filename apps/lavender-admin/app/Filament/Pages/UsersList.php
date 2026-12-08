@@ -19,7 +19,7 @@ final class UsersList extends SupabaseListPage
 
     protected static ?string $title = 'User';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 1;
 
     public function table(Table $table): Table
     {

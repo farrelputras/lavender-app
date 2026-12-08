@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\QueriesSupabaseViews;
 use App\Services\Supabase\SupabaseClient;
 use App\Services\Supabase\SupabaseException;
 use Filament\Notifications\Notification;
@@ -18,39 +19,11 @@ use UnitEnum;
 abstract class SupabaseListPage extends Page implements HasTable
 {
     use InteractsWithTable;
+    use QueriesSupabaseViews;
 
     protected string $view = 'filament.pages.supabase-list';
 
     protected static string|UnitEnum|null $navigationGroup = 'Data';
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    protected function fetch(string $view): array
-    {
-        try {
-            return app(SupabaseClient::class)->view($view);
-        } catch (SupabaseException|ConnectionException $exception) {
-            Notification::make()->danger()->title('Gagal memuat data')->body($exception->getMessage())->send();
-
-            return [];
-        }
-    }
-
-    /**
-     * Filament identifies array records by a `__key` entry.
-     *
-     * @param  array<int, array<string, mixed>>  $rows
-     * @return array<int, array<string, mixed>>
-     */
-    protected function withKeys(array $rows): array
-    {
-        return array_map(
-            fn (array $row, int $index): array => ['__key' => (string) ($row['id'] ?? $index)] + $row,
-            $rows,
-            array_keys($rows),
-        );
-    }
 
     /**
      * @param  array<string, mixed>  $args
