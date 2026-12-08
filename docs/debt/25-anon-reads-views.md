@@ -29,7 +29,7 @@ base tables, and it is irrelevant to these reads.
 ## Where the grant came from
 
 **Not from this repo.** No `GRANT … SELECT … TO anon` exists anywhere in
-`apps/lavender-ops-mobile/supabase/migrations/`, and Postgres default privileges give `anon` only
+`supabase/migrations/` at the repo root, and Postgres default privileges give `anon` only
 `Dxtm` on new relations — never `r`. So `anon`'s `r` on these three views is live schema drift, most
 plausibly a dashboard/manual grant. It therefore cannot be reverted by replaying migrations, and it will
 not reappear if migrations are rebuilt — the drift is one-directional and already deployed.

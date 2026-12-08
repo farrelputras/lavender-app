@@ -35,11 +35,12 @@ guarantee the connector layer provides: nothing outside it writes rental rows. S
 
 - **Any panel write to payments, rentals or debts must preserve §6.** It is not yet designed how, and
   the mobile connector layer is no help here — it is not in this app's path.
-- **Schema ownership is undecided.** `supabase/migrations` is the live schema's only recorded history;
-  the panel adds Laravel's own `database/migrations`. Two migration systems over one database is a
-  drift risk, not a style choice.
+- **Schema ownership is decided: the repo-root `supabase/` is the only owner of the Supabase schema.**
+  Migrations are created and pushed from the repo root (`npx supabase`, a root devDependency) and
+  nowhere else. `apps/lavender-admin/database/migrations/` stays on Laravel's own sqlite DB for
+  Filament's tables — never point it at Supabase Postgres.
 
-Treat both as constraints on the admin build, not as settled decisions.
+Treat the money rule as a constraint on the admin build, not as a settled decision.
 
 ## Where work lives
 
@@ -82,6 +83,7 @@ Design, plan + end-to-end verification record: `docs/superpowers/{specs,plans}/2
 
 ```powershell
 pnpm run docs:check         # from the repo root — doc budgets (docs/doc-conventions.md)
+npx supabase migration list --linked # from the repo root — schema + migrations live in supabase/ here
 ```
 
 Per-app commands live in the app's own instruction file: mobile → `apps/lavender-ops-mobile/CLAUDE.md`.

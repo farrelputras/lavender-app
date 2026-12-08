@@ -18,7 +18,7 @@ Read this **instead of** `admin-panel.md` when the brief's first line is `compon
   screen holds a raw Postgres row shape — UI types stay camelCase (docs/02 §3).
 - Connector signatures are locked. Changing one must be re-brokered by Lead; for a brand-new connector
   the backend materializes the type first (`docs/agents/lead.md`, new-contract bootstrap).
-- Migrations live in `apps/lavender-ops-mobile/supabase/migrations/`, always via `npx supabase` — never
+- Migrations live in `supabase/migrations/` at the **repo root**, always via `npx supabase` from the root — never
   hand-pasted into the web editor. Any `CREATE OR REPLACE` of an existing function follows debt **#9**:
   the header names every behavioural line changed, and review diffs the old body against the new.
 - Tests run from `apps/lavender-ops-mobile`, never the repo root.

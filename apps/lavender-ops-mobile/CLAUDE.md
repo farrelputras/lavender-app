@@ -108,15 +108,19 @@ updates. Why, and what to change instead: `docs/traps.md`.
 
 ## Database Migrations
 
-The project is linked to Supabase project `tuufzjxoprjsrrkagncz`. The CLI is a devDependency —
-there is no global install, so **always `npx supabase`**, run from `apps/lavender-ops-mobile`.
+The project is linked to Supabase project `tuufzjxoprjsrrkagncz`. The schema and its migrations live
+at the **repo root** in `supabase/` (moved out of this app on 2026-12-08), and the CLI is a devDependency
+of the **root** workspace. Run everything from the repo root, always `npx supabase`:
 
 ```powershell
-npx supabase migration list                 # Which migrations are applied? ALWAYS check first.
+npx supabase migration list --linked      # Which migrations are applied? ALWAYS check first.
 npx supabase migration new <name>           # Create a new migration file
 npx supabase db push                        # Apply pending migrations to remote
 npx supabase db query --linked -f x.sql     # Run a query (Management API — no DB password)
 ```
+
+The CLI's link state (`supabase/.temp/`) is gitignored. On a fresh clone, run
+`npx supabase link --project-ref tuufzjxoprjsrrkagncz` once from the repo root.
 
 ⚠️ `CREATE OR REPLACE` has no partial edit and has already shipped one money bug. Read
 `docs/traps.md` before replacing any function.

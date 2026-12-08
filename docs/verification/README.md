@@ -9,10 +9,10 @@ regression suite if a migration ever gets rebuilt from scratch.
 
 ## How to run
 
-From `apps/lavender-ops-mobile` (the Supabase CLI is a devDependency — always `npx`):
+From the repo root (the Supabase CLI is a devDependency of the root workspace — always `npx`):
 
 ```powershell
-npx supabase db query --linked -f ../../docs/verification/<script>.sql
+npx supabase db query --linked -f docs/verification/<script>.sql
 ```
 
 Or paste section-by-section into the Supabase SQL editor. Every script here is written so each
