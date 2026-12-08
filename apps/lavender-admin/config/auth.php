@@ -42,6 +42,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Supabase-backed session guard. The user lives in the session, not in a table.
+        'supabase' => [
+            'driver' => 'session',
+            'provider' => 'supabase',
+        ],
     ],
 
     /*
@@ -65,6 +71,10 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'supabase' => [
+            'driver' => 'supabase',
         ],
 
         // 'users' => [

@@ -29,6 +29,10 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="SUPABASE_URL" value="https://supabase.test" force="true"/>
+        <env name="SUPABASE_ANON_KEY" value="test-anon-key" force="true"/>
+        <env name="SUPABASE_ADMIN_EMAIL" value="admin@lavender.test" force="true"/>
+        <env name="SUPABASE_ADMIN_PASSWORD" value="secret" force="true"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
