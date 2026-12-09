@@ -28,7 +28,7 @@ a *precondition* of v1.0.5's migration, not a ride-along. 🔴 **`DetailSewaScre
 files of any kind.** *Simpan Rental* and tariff composition live there, so **PRD-4 AC-1's automated
 coverage is still exactly zero.** Debt **#15** and **#4** are **partially paid and must never be struck.**
 
-## Admin panel — v1.0.1 delivered, migration pending push
+## Admin panel — v1.0.1 delivered, migration applied
 
 `apps/lavender-admin/` (Laravel 13 + Filament 5) manages the **live Supabase data** as an HTTP client:
 GoTrue login → JWT → PostgREST. **Local dev only — no hosting.**
@@ -46,8 +46,10 @@ GoTrue login → JWT → PostgREST. **Local dev only — no hosting.**
   userless rentals for real borrowers until that OTA ships** (`docs/prd/PRD-10-buat-sewa-form-notes.md`).
 - **Designed, not scheduled:** **PRD-11** sewa bulk import from one file · **PRD-12** return process from
   the panel — `docs/prd/`.
-- **Still owed:** Farrel's `npx supabase db push`; then the live script
-  `docs/verification/admin-panel-v1-0-1.sql` and the **first browser click-through** of the Filament
-  screens (owed since v0).
+- **Still owed:** the **first browser click-through** of the Filament screens (owed since v0).
+  `20261209102217_admin_panel_v1_0_1.sql` is pushed and applied 2026-12-09 (local = remote), and
+  `docs/verification/admin-panel-v1-0-1.sql` passed every section A–F on production (snapshot name in all
+  three views, DP → one CASH row, `total_bill` 65 000, userless close → userless hutang, row counts back
+  to baseline, zero helpers left).
 - **Still open (each needs an RPC that does not exist yet):** full rental edit, hutang `jumlah_awal`
   edit, payment on a COMPLETED rental.

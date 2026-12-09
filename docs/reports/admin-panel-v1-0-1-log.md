@@ -251,10 +251,50 @@ Not coverable in this release (these are the open gates, not failures):
 5. Live row counts back to baseline (PRD-9 AC-9) need the self-cleaning smoke.
 6. `total_bill`/`total_paid` is diff-reviewed, not executed — no local Postgres.
 
-## Owed after Farrel's push
+## Live verification — pushed and run 2026-12-09 (production)
 
-- Run `docs/verification/admin-panel-v1-0-1.sql` via `npx supabase db query --linked -f …`; sections A–F
-  expected, Z1/Z2 = 0.
-- First browser click-through; PRD-10 AC-1 and the filter chrome only close there.
-- Then fill `docs/releases/admin-panel-v1-0-1.md` `## Implementation outcome` and flip this report's last
-  two gates.
+`npx supabase migration list --linked` → `local = remote = 20261209102217`, every earlier migration in
+lockstep, no drift.
+
+Two defects in the verification script surfaced only when it actually ran — both fixed in the script, not
+by weakening it:
+
+1. `5616e0a` — `vehicles_created_by_fkey` rejected the fixture. Cause was **not** a column default:
+   `set_audit_fields()` (`0004_triggers.sql:17-22`) forces `NEW.created_by := auth.uid()` on every insert,
+   so an explicit `created_by` cannot survive, and the sanity check had left the fake `9999…` uid in the
+   transaction. Fix: `_testv101_seed()` resolves the **live admin id** from `app_config` and runs each
+   direct fixture insert under it. No `EXCEPTION` swallow added.
+2. `9dbd98e` — `db query -f` prints only the **last** statement's result set, so A–F were invisible. Fix: a
+   `TEMP` results table buffers every line, final `SELECT string_agg(...)` prints the whole report. Temp
+   tables are session-scoped, so Z owes them no cleanup.
+
+Run result — **all sections passed**:
+
+```
+A1 vehicle_category: null=0 invalid=0 total=10 (want 0, 0, >0)
+A2 user_name columns: v_rental_list=1 v_hutang=1 v_rentals_due_today=1 (want 1,1,1)
+A3 vehicle_category is last column: 1 (want 1)
+B2 rental snapshot: rows=1 user_id_null=1 nama=Budi Santoso nim=12345678 kampus=… alamat=… teman=…
+B3 v_rental_list.user_name: Budi Santoso (want Budi Santoso)
+B4 v_rentals_due_today: rows_present=1 user_name=Budi Santoso (want 1, Budi Santoso)
+C1 DP payment: payment_rows=1 cash_200000=1 (want 1,1)
+C2 v_rentals.total_paid: 200000 (want 200000)
+D1 add_on: description=Sewa helm amount=20000 (want Sewa helm, 20000)
+D2 v_rentals.total_bill: 65000 (want 65000 = 50000 + 20000 - 5000)
+E3 hutang: hutang_rows=1 user_id_null=1 jumlah_awal=50000 (want 1,1,50000)
+E4 v_hutang: rows=1 user_name=TEST_V101 Userless Close jumlah_awal=50000 status=AKTIF
+F2 v_rental_list: user_name=TEST_V101 User Backed (want TEST_V101 User Backed)
+F3 v_rentals_due_today: rows_present=1 user_name=TEST_V101 User Backed
+F4 v_hutang: rows=1 user_name=TEST_V101 User Backed
+Z1 sweep: users=0 vehicles=0 rentals=0 hutang=0 payments=0 charges=0 (want all 0)
+Z2 helpers left: 0 (want 0)
+```
+
+Damage check after the first failed run (before the fix): `TEST_V101` rows 0 across all six tables and
+`_testv101*` helpers 0 — the aborted file left nothing behind.
+
+## Still owed
+
+- **Farrel's browser click-through** — PRD-10 AC-1 (five sections, labels, no horizontal scroll at
+  1366×768), the filter chrome, and the option text `category · plate`. Only a browser closes these.
+- Then `docs/releases/admin-panel-v1-0-1.md` `## Implementation outcome` and this report's last gate.

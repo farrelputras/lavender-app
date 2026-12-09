@@ -6,9 +6,9 @@
 - **Measured baseline, full dispatch briefs, risks:** `docs/reports/admin-panel-v1-0-1-log.md`
 - **Lead session:** `9router/free-to-paid` — deviation from `docs/agents/lead.md`'s Fable/Opus rule; same
   deviation Farrel accepted for admin-panel v0 (D-9). **Approval still required.**
-- **Status:** ▶ **Phase 2 — code complete, all four dispatches returned.** Tests **59/262**, pint clean on
-  touched files, reviewer signed off. **Awaiting Farrel only:** `db push`, the verification script, the
-  browser click-through, then the release plan's outcome section.
+- **Status:** ▶ **Phase 2 — shipped to the DB, one gate left.** Migration `20261209102217_admin_panel_v1_0_1.sql`
+  pushed and applied 2026-12-09 (local = remote), verification script passed every section A–F on
+  production. **Farrel owes one browser click-through**; then the release plan's outcome section closes.
 - **Test record:** `docs/reports/admin-panel-v1-0-1-tests.md` — verdict **pass-with-gaps** (the gaps are
   the gates below, not failures).
 - **Not a release:** local dev only — no OTA, APK, `version`, channel or hosting.
@@ -47,10 +47,12 @@ implementation plan so both developers code to one shape. Owning: backend owns `
 - [x] `php artisan test` green — **59 passed / 262 assertions** (42 baseline + 11 frontend + 6 tester).
 - [x] Pint clean **on every file this release touches** (`--dirty`). The 3 pre-existing
       `bootstrap/providers.php` issues are recorded, not fixed — outside scope.
-- [ ] `npx supabase migration list --linked` lists the one migration and it is applied after Farrel's push;
-      `v_rental_list` still readable by an `admin` JWT; `vehicle_category` present and non-null on every row.
+- [x] `npx supabase migration list --linked` — `local = remote = 20261209102217`; no drift, no unapplied
+      file. `v_rental_list` read under an `admin` identity with `vehicle_category` non-null on all 10 rows
+      (script A1–A3).
 - [x] `rental-math-reviewer` sign-off on `rpc_create_rental` — **approve-with-notes**, no push-time math risk.
-- [ ] Self-cleaning live smoke test (`docs/verification/admin-panel-v1-0-1.sql`), row counts back to baseline.
+- [x] Self-cleaning live smoke test (`docs/verification/admin-panel-v1-0-1.sql`) — **every section A–F
+      passed on production**, row counts back to baseline, 0 helpers left. Values in the log.
 - [ ] First browser click-through of the Filament screens — modal sections, filter chrome, three columns.
 - [x] Docs: `docs/status.md`, the component trap, PRD-10 `(A-1)` + notes, PRD-9/PRD-10 status lines.
       The release plan's outcome section is owed **after** the push.

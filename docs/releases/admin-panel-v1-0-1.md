@@ -1,6 +1,7 @@
 # Admin panel v1.0.1 — Find a sewa, write the paper form
 
-- **Status:** scoped 2026-12-09 `[by-Farrel]` — **ready for a Lead session**, not started.
+- **Status:** ✅ **delivered 2026-12-09** — migration applied, tests 59/262, live verification passed;
+  **one browser click-through still owed** (PRD-10 AC-1). Report: `docs/reports/admin-panel-v1-0-1.md`.
 - **Delivers:** **PRD-9** (`docs/prd/PRD-9-sewa-table-findability.md`) + **PRD-10**
   (`docs/prd/PRD-10-buat-sewa-form.md`) — authoritative requirements + acceptance. Not restated here.
 - **Baseline = v1.0.0, untagged:** `admin-panel-v0.md` + `admin-panel-v1.md` (39/39 tests, no schema
@@ -14,18 +15,17 @@
 - **Sequencing:** one slice; PRD-9 first inside it. **Migration first, panel second** — the DB change is
   additive and mobile-safe, and the panel cannot be exercised on live rows until the columns exist. Do not
   fold PDDIKTI, mobile `v1.0.6`, `v1-1.md`, or panel PRD-11/PRD-12 — `docs/prd/`.
-- **Implementation plan (the HOW):** owed — `docs/superpowers/plans/2026-12-…-admin-panel-v1-0-1.md`.
+- **Implementation plan (the HOW):** `docs/superpowers/plans/2026-12-09-admin-panel-v1-0-1.md`.
 
 ## Scope — in / cut
 
 **All of PRD-9 and PRD-10 ships except PRD-10's KEMBALI section** (its own D-4). Nothing else is cut.
 
 - **Migration is in scope** — supersedes the v1.0.1 skeleton's "decide later" rule. Both PRDs need schema.
-- 🔴 **One migration, and it carries both changes.** PRD-9 appends `vehicle_category` to
-  `v_rental_list`; PRD-10 rewrites that same view (`LEFT JOIN users` + `COALESCE`). If they land as two
-  files, PRD-10's `CREATE OR REPLACE VIEW` must include the column **and** run after PRD-9's — otherwise
-  `vehicle_category` disappears with no error and PRD-9's AC-1/AC-2 fail silently. `CREATE OR REPLACE`
-  only: `DROP VIEW` loses the grant from `0011_view_grants.sql:9`.
+- 🔴 **One migration, and it carries both changes.** PRD-9 appends `vehicle_category` to `v_rental_list`;
+  PRD-10 rewrites that same view (`LEFT JOIN users` + `COALESCE`). Two files would mean the second must
+  include the column *and* run after the first — an ordering slip is a push-time error, not a silent loss.
+  `CREATE OR REPLACE` only: `DROP VIEW` loses the grant from `0011_view_grants.sql:9`.
 - **Two display additions stay display-only.** PRD-9 BR-8/BR-12: filtering happens in memory; no new
   `SupabaseClient` method, no server-side query, no pagination.
 - **No new RPC.** PRD-10 BR-10 extends `rpc_create_rental` **additively**; that is a full-body rewrite
@@ -73,8 +73,8 @@
 
 | # | Question | Owner |
 |---|---|---|
-| ① | PRD-9/PRD-10 still say "not scheduled, no release assigned"; point them here | Product |
+| ① | ✅ **Resolved 2026-12-09** — PRD-9/PRD-10 and `CLAUDE.md` now say delivered admin v1.0.1 | Product |
 
 ## Implementation outcome
 
-Filled at ship time — date, migration name, test count, deviations, click-through.
+Shipped 2026-12-09 — `20261209102217_admin_panel_v1_0_1.sql` applied (local = remote), tests **59/262**, live verification A–F passed, no scope cut; click-through owed.
