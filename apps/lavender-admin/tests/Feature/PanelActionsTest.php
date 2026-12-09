@@ -232,7 +232,7 @@ class PanelActionsTest extends TestCase
 
             return Str::isUuid($payload['id'] ?? '')
                 && collect($payload)->except('id')->all() === [
-                    'userId' => self::USER_ID,
+                    'userId' => null,
                     'vehicleId' => self::VEHICLE_ID,
                     'startAt' => '2026-12-01T08:00:00+07:00',
                     'dueAt' => '2026-12-02T08:00:00+07:00',
@@ -240,11 +240,18 @@ class PanelActionsTest extends TestCase
                     'paketJam' => 0,
                     'tarif' => 350000,
                     'addOn' => ['description' => '', 'amount' => 0],
-                    'jaminan' => ['items' => []],
+                    'jaminan' => ['items' => [], 'lainnyaDescription' => null],
                     'kondisiKeluar' => ['bensinKotak' => 4, 'km' => null, 'photos' => []],
                     'discount' => 0,
                     'notes' => '',
                     'tujuan' => null,
+                    'penyewaNama' => 'Budi Santoso',
+                    'penyewaNim' => null,
+                    'penyewaKampus' => null,
+                    'penyewaPhone' => '081234567890',
+                    'penyewaAlamat' => null,
+                    'temanNama' => null,
+                    'temanPhone' => null,
                 ];
         });
     }
@@ -411,20 +418,30 @@ class PanelActionsTest extends TestCase
     private static function rentalForm(): array
     {
         return [
-            'user_id' => self::USER_ID,
+            'penyewa_nama' => 'Budi Santoso',
+            'penyewa_phone' => '081234567890',
+            'penyewa_nim' => '',
+            'penyewa_kampus' => '',
+            'penyewa_alamat' => '',
+            'teman_nama' => '',
+            'teman_phone' => '',
+            'jaminan_lainnya' => '',
             'vehicle_id' => self::VEHICLE_ID,
             'start_at' => '2026-12-01 08:00:00',
             'due_at' => '2026-12-02 08:00:00',
             'paket_hari' => 1,
             'paket_jam' => '0',
+            'bensin_kotak' => 4,
+            'tujuan' => '',
             'tarif' => 350000,
             'add_on_description' => '',
             'add_on_amount' => 0,
+            'sewa_helm' => false,
+            'helm_amount' => null,
+            'dp' => 0,
             'discount' => 0,
-            'notes' => '',
-            'tujuan' => '',
-            'bensin_kotak' => 4,
             'km' => null,
+            'notes' => '',
         ];
     }
 
@@ -459,6 +476,7 @@ class PanelActionsTest extends TestCase
                 'user_name' => 'Budi',
                 'vehicle_name' => 'Avanza',
                 'vehicle_plate' => 'BK 1 AA',
+                'vehicle_category' => 'MOBIL',
             ]]),
             'supabase.test/rest/v1/v_user_summaries?*' => Http::response([[
                 'id' => self::USER_ID,
