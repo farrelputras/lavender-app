@@ -91,9 +91,9 @@ The "Buat sewa" form can only pick a borrower from `users`. The real flow uses t
 
 ## Known exceptions — record these, or they read as drift
 
-- **`RentalDetailScreen` shows "—" for a borrower with no user** (BR-13). That screen loads the user via
-  `getUserSummary(r.userId)` (`:148`); the snapshot is not exposed to mobile here. The Sewa list and the
-  Hutang list are correct through the views. Fixing the detail screen is a later OTA, recorded as debt.
+- **`RentalDetailScreen`/`PengembalianScreen` spin forever for a borrower with no user** (BR-13, **A-1**).
+  `getUserSummary(null)` throws and `load()` has no `catch`, so `loading` never clears — the "—" branch is
+  unreachable. Lists are safe (views `COALESCE`). Mobile-only fix, v1.0.6 class: `docs/prd/PRD-10-buat-sewa-form-notes.md`.
 - **`jaminan.items` is empty, the text sits in `lainnyaDescription`.** Mobile renders that description
   (`RentalDetailScreen:483-487`), so no information is lost even though the shape differs from a
   mobile-created rental.

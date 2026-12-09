@@ -40,6 +40,10 @@ GoTrue login → JWT → PostgREST. **Local dev only — no hosting.**
   status filter and two sorts, all display-only. **PRD-10** — "Buat sewa" follows the paper form:
   free-text penyewa snapshot, nullable `user_id`, helm add-on, DP via `newPayments`. One repo-root
   migration carries both PRDs — `docs/releases/admin-panel-v1-0-1.md`.
+- 🔴 **Open mobile item (PRD-10 A-1):** a panel-created rental (null `user_id`) leaves
+  `RentalDetailScreen` and `PengembalianScreen` on a **perpetual spinner** — `getUserSummary(null)` throws
+  and `load()` has no `catch`. The fix is **v1.0.6 content**. **Interim rule `[by-Farrel]`: do not create
+  userless rentals for real borrowers until that OTA ships** (`docs/prd/PRD-10-buat-sewa-form-notes.md`).
 - **Designed, not scheduled:** **PRD-11** sewa bulk import from one file · **PRD-12** return process from
   the panel — `docs/prd/`.
 - **Still owed:** Farrel's `npx supabase db push`; then the live script
