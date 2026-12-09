@@ -55,7 +55,7 @@ Treat the money rule as a constraint on the admin build, not as a settled decisi
 | `docs/releases/README.md` | **Release ledger** — closed history, update groups, test counts |
 | `docs/releases/` | Per-release specs — **`v1-0-5.md` is the open one** |
 | `docs/reports/` | Execution + test records per release, and the Mom-facing visual audits |
-| `docs/prd/` | PRD-1 ✅ shipped (amended A-1) · PRD-2 PDDIKTI · PRD-3 v1.1 backend · PRD-4 ⏳ delivered v1.0.4 (**amended A-1**) · PRD-5 ⏳ delivered v1.0.4 · PRD-6 **gated behind PRD-8, not started** · PRD-7 Beranda · PRD-8 ⏳ delivered v1.0.5 (**amended A-1, A-2**) |
+| `docs/prd/` | PRD-1 ✅ shipped (amended A-1) · PRD-2 PDDIKTI · PRD-3 v1.1 backend · PRD-4 ⏳ delivered v1.0.4 (**amended A-1**) · PRD-5 ⏳ delivered v1.0.4 · PRD-6 **gated behind PRD-8, not started** · PRD-7 Beranda · PRD-8 ⏳ delivered v1.0.5 (**amended A-1, A-2**) · PRD-9 ⏳ delivered admin v1.0.1 · PRD-10 ⏳ delivered admin v1.0.1 · PRD-11 sewa bulk import (designed) · PRD-12 panel return process (designed) |
 | `docs/known-technical-debt.md` | Standing debt register — a 24-row index (status · owed by); each item's prose is `docs/debt/<n>-<slug>.md` |
 | `docs/verification/` | SQL scripts that verify live DB behavior (RLS, `SECURITY DEFINER` RPCs) — read its README before writing a new one |
 | `docs/agents/` | Agent playbooks — read its `README.md` before running a role |

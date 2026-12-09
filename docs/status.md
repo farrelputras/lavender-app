@@ -40,6 +40,8 @@ GoTrue login → JWT → PostgREST. **Local dev only — no hosting.**
   status filter and two sorts, all display-only. **PRD-10** — "Buat sewa" follows the paper form:
   free-text penyewa snapshot, nullable `user_id`, helm add-on, DP via `newPayments`. One repo-root
   migration carries both PRDs — `docs/releases/admin-panel-v1-0-1.md`.
+- **Designed, not scheduled:** **PRD-11** sewa bulk import from one file · **PRD-12** return process from
+  the panel — `docs/prd/`.
 - **Still owed:** Farrel's `npx supabase db push`; then the live script
   `docs/verification/admin-panel-v1-0-1.sql` and the **first browser click-through** of the Filament
   screens (owed since v0).

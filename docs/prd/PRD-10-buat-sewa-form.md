@@ -1,8 +1,8 @@
 # PRD-10 — Buat sewa memakai formulir kertas, penyewa free text
 
 - **PRD:** 10 — refer to this as **PRD-10**. Second PRD for `apps/lavender-admin/`.
-- **Status:** 🟡 DESIGNED — approved `[by-Farrel]` 2026-12-09. Not scheduled; the panel has no release
-  ledger, so PM sizes this directly.
+- **Status:** ⏳ DELIVERED in admin-panel v1.0.1 (2026-12-09), approved `[by-Farrel]` 2026-12-09 —
+  pending `npx supabase db push` and the live verification script; see `docs/status.md` §Admin panel.
 - **Author:** Product · 2026-12-09 (request from Farrel; panel v1 delivered 2026-12-08).
 - **Priority:** medium. The form forces a registered user and stacks 13 flat fields; Farrel cannot create a rental for a borrower who is not in `users`.
 - **Related:** `docs/prd/PRD-9-sewa-table-findability.md` (the Sewa list, separate) ·

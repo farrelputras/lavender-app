@@ -1,8 +1,8 @@
 # PRD-9 — The Sewa list shows jenis, model and plat — and you can find one row
 
 - **PRD:** 9 — refer to this as **PRD-9**. First PRD for `apps/lavender-admin/`.
-- **Status:** 🟡 DESIGNED — not scheduled. No release assigned; the admin panel has no release ledger
-  (`docs/status.md` §Admin panel), so PM sizes this directly.
+- **Status:** ⏳ DELIVERED in admin-panel v1.0.1 (2026-12-09) — pending `npx supabase db push` and the
+  live verification script; see `docs/status.md` §Admin panel.
 - **Author:** Product · 2026-12-09 (request from Farrel; panel v1 delivered 2026-12-08).
 - **Priority:** medium-low. Nothing is wrong on screen; the cost is reading every row to answer
   "which rentals are still ACTIVE" or "whose rental is N 324 AC".
