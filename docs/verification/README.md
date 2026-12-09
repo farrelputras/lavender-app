@@ -155,3 +155,28 @@ functions or relations in `public`.
 | C | `admin` calls all seven write RPCs successfully: `rpc_update_rental`, `rpc_update_payment`, `rpc_delete_payment`, `rpc_admin_delete_rental` (also releases the vehicle), `_hutang`, `_user`, `_vehicle` |
 | D | Non-vacuous gate: `admin` notes-edit on a COMPLETED rental succeeds, `ops` on the same rental RAISEs `unauthorized` (edit does not apply); `ops` `rpc_admin_delete_hutang` RAISEs `unauthorized` and the row survives |
 | E | Fixtures swept to zero, `_testv0_*` helpers dropped and confirmed absent |
+
+### `admin-panel-v1-0-1.sql`
+
+Verifies migration `20261209102217_admin_panel_v1_0_1.sql` — admin panel v1.0.1 (PRD-9 + PRD-10):
+`v_rental_list.vehicle_category` appended last, `LEFT JOIN users` + snapshot `user_name` in all
+three views, a userless `rpc_create_rental`, DP + helm money math, and a userless auto-hutang from
+`rpc_close_rental`.
+
+Uses disposable fixtures tagged `TEST_V101`, self-cleans, ends with a zero-row sweep and a helper
+residue check. One `_testv101_call` helper does the `auth.uid()` impersonation and the RPC call in a
+single round trip (README rule 1); it is dropped in Section Z (rule 2).
+
+**NOT YET RUN** — written 2026-12-09 with the migration. Run it after Farrel's
+`npx supabase db push`:
+`npx supabase db query --linked -f docs/verification/admin-panel-v1-0-1.sql`.
+
+| Section | What it proves |
+|---|---|
+| A | `vehicle_category` is the last column of `v_rental_list` and non-null on every row; all three views still expose `user_name` |
+| B | An `admin` identity creates a rental with no `userId`: `user_id IS NULL`, the 7 snapshot columns stored, `v_rental_list.user_name` = snapshot name, present in `v_rentals_due_today` |
+| C | DP 200000 via `newPayments` → exactly one `CASH` payment row, `v_rentals.total_paid = 200000` |
+| D | Helm `add_on` 20000 → ACTIVE `total_bill = 50000 + 20000 - 5000` |
+| E | `rpc_close_rental` with sisa > 0 on a userless rental → `hutang.user_id IS NULL`, `v_hutang.user_name` = snapshot name |
+| F | Control: a rental with a real `user_id` still renders its real name in all three views |
+| Z | Fixtures swept to zero, `_testv101_call` dropped and confirmed absent |

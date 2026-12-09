@@ -84,7 +84,7 @@ final class SupabaseClient
         $request = Http::baseUrl($this->url)
             ->acceptJson()
             ->withHeaders(['apikey' => $this->anonKey])
-            ->connectTimeout(3)
+            ->connectTimeout(10)
             ->timeout(10);
 
         if ($authenticated) {

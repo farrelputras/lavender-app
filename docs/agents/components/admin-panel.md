@@ -64,3 +64,7 @@ Non-2xx body is `{code,message,details,hint}` — surface `message`; the RPCs ra
 - `.env` holds real credentials. Never print them, never copy them into a file, never commit them.
 - Changing any existing RPC body is a full-body rewrite — debt **#9** interim rule: name every changed
   behavioural line in the header and review by diffing old body against new.
+- Replacing a view keeps its **grant** only via `CREATE OR REPLACE VIEW` (same OID, same ACL, so the
+  `GRANT SELECT` from `0011_view_grants.sql:9` survives). `DROP VIEW` + `CREATE VIEW` silently loses it
+  for an `authenticated` reader — and `CREATE OR REPLACE` can only **append** columns, never drop or
+  reorder them.

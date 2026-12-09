@@ -28,18 +28,20 @@ a *precondition* of v1.0.5's migration, not a ride-along. 🔴 **`DetailSewaScre
 files of any kind.** *Simpan Rental* and tariff composition live there, so **PRD-4 AC-1's automated
 coverage is still exactly zero.** Debt **#15** and **#4** are **partially paid and must never be struck.**
 
-## Admin panel — v1 CRUD delivered, local dev only
+## Admin panel — v1.0.1 delivered, migration pending push
 
 `apps/lavender-admin/` (Laravel 13 + Filament 5) manages the **live Supabase data** as an HTTP client:
-GoTrue login → JWT → PostgREST. **PRD-9** (`docs/prd/PRD-9-sewa-table-findability.md`) designed, not
-scheduled. No release, no hosting.
+GoTrue login → JWT → PostgREST. **Local dev only — no hosting.**
 
 - **v0** (2026-12-08): login, six read views, seven write RPCs — `docs/reports/admin-panel-v0.md`.
-- **v1** (2026-12-08): create/edit for sewa, user, kendaraan, hutang, pembayaran. **No Supabase
-  migration**; DB-owned computations still go through RPCs, everything else is an RLS table write
-  (D-18) — `docs/reports/admin-panel-v1.md`.
-- **Still open:** full rental edit, hutang `jumlah_awal` edit, and a payment on a COMPLETED rental —
-  each needs an RPC that does not exist yet (a future backend owns Supabase writes for both apps).
-  39/39 panel tests pass, plus a **self-cleaning live smoke test** on 2026-12-08 (all nine write paths
-  and the four delete RPCs against the production project; row counts returned to baseline). The Filament
-  screens themselves have not been clicked in a browser.
+- **v1** (2026-12-08): create/edit for sewa, user, kendaraan, hutang, pembayaran —
+  `docs/reports/admin-panel-v1.md`.
+- **v1.0.1** (2026-12-09): **PRD-9** — the Sewa list gains Kategori/Kendaraan/Plat columns, search, a
+  status filter and two sorts, all display-only. **PRD-10** — "Buat sewa" follows the paper form:
+  free-text penyewa snapshot, nullable `user_id`, helm add-on, DP via `newPayments`. One repo-root
+  migration carries both PRDs — `docs/releases/admin-panel-v1-0-1.md`.
+- **Still owed:** Farrel's `npx supabase db push`; then the live script
+  `docs/verification/admin-panel-v1-0-1.sql` and the **first browser click-through** of the Filament
+  screens (owed since v0).
+- **Still open (each needs an RPC that does not exist yet):** full rental edit, hutang `jumlah_awal`
+  edit, payment on a COMPLETED rental.
