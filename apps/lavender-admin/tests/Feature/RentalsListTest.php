@@ -242,6 +242,112 @@ class RentalsListTest extends TestCase
             ->assertHasFormErrors(['penyewa_nama', 'penyewa_phone']);
     }
 
+    // ─── Adversarial: the developer's own claims, tested at the boundaries ─────
+
+    public function test_status_sort_ties_keep_the_input_order_in_both_directions(): void
+    {
+        $this->fakePanel([
+            self::row('rental-c', 'A', 'P 1', 'CANCELLED'),
+            self::row('rental-a1', 'B', 'P 2', 'ACTIVE'),
+            self::row('rental-m', 'C', 'P 3', 'COMPLETED'),
+            self::row('rental-a2', 'D', 'P 4', 'ACTIVE'),
+        ]);
+
+        Livewire::test(RentalsList::class)
+            ->sortTable('status', 'asc')
+            ->assertCanSeeTableRecords(['rental-a1', 'rental-a2', 'rental-m', 'rental-c'], inOrder: true)
+            ->sortTable('status', 'desc')
+            ->assertCanSeeTableRecords(['rental-c', 'rental-m', 'rental-a1', 'rental-a2'], inOrder: true);
+    }
+
+    public function test_penyewa_sort_descending_reverses_and_case_only_ties_keep_the_input_order(): void
+    {
+        $this->fakePanel([
+            self::row('rental-budi', 'Budi', 'P 1', 'ACTIVE'),
+            self::row('rental-citra1', 'citra', 'P 2', 'ACTIVE'),
+            self::row('rental-citra2', 'Citra', 'P 3', 'ACTIVE'),
+            self::row('rental-agus', 'agus', 'P 4', 'ACTIVE'),
+        ]);
+
+        Livewire::test(RentalsList::class)
+            ->sortTable('user_name', 'asc')
+            ->assertCanSeeTableRecords(['rental-agus', 'rental-budi', 'rental-citra1', 'rental-citra2'], inOrder: true)
+            ->sortTable('user_name', 'desc')
+            ->assertCanSeeTableRecords(['rental-citra1', 'rental-citra2', 'rental-budi', 'rental-agus'], inOrder: true);
+    }
+
+    public function test_search_matches_the_plate_case_insensitively(): void
+    {
+        $this->fakePanel([
+            self::row('rental-1', 'Budi', 'BK 1 AA', 'ACTIVE'),
+            self::row('rental-2', 'Citra', 'N 324 AC', 'ACTIVE'),
+        ]);
+
+        Livewire::test(RentalsList::class)
+            ->searchTable('bk 1')
+            ->assertCanSeeTableRecords(['rental-1'])
+            ->assertCanNotSeeTableRecords(['rental-2'])
+            ->searchTable('n 324 ac')
+            ->assertCanSeeTableRecords(['rental-2'])
+            ->assertCanNotSeeTableRecords(['rental-1']);
+    }
+
+    public function test_clearing_the_status_filter_keeps_the_search_and_the_sort(): void
+    {
+        $this->fakePanel([
+            self::row('rental-budi', 'Budi', 'P 1', 'ACTIVE'),
+            self::row('rental-agus', 'agus', 'P 2', 'ACTIVE'),
+            self::row('rental-citra', 'Citra', 'P 3', 'CANCELLED'),
+        ]);
+
+        $page = Livewire::test(RentalsList::class)
+            ->filterTable('status', 'ACTIVE')
+            ->sortTable('user_name', 'asc')
+            ->searchTable('a');
+
+        $page->assertCanSeeTableRecords(['rental-agus'])
+            ->assertCanNotSeeTableRecords(['rental-budi', 'rental-citra']);
+
+        // Clearing the filter must leave the search ('a' still excludes Budi) and the sort intact.
+        $page->filterTable('status', []);
+
+        $page->assertCanSeeTableRecords(['rental-agus', 'rental-citra'], inOrder: true)
+            ->assertCanNotSeeTableRecords(['rental-budi']);
+    }
+
+    public function test_create_rental_is_one_rpc_call_and_never_a_table_write_to_rentals(): void
+    {
+        $this->fakePanel([self::row('rental-1', 'Budi', 'BK 1 AA', 'ACTIVE')]);
+
+        Livewire::test(RentalsList::class)
+            ->callAction(TestAction::make('create_rental')->table(), self::createForm(['dp' => 100000]));
+
+        $creates = Http::recorded(fn (Request $request): bool => $request->url() === 'https://supabase.test/rest/v1/rpc/rpc_create_rental');
+
+        $this->assertCount(1, $creates);
+
+        Http::assertNotSent(function (Request $request): bool {
+            return in_array($request->method(), ['POST', 'PATCH', 'PUT', 'DELETE'], true)
+                && preg_match('#/rest/v1/rentals(\?|$)#', $request->url()) === 1;
+        });
+    }
+
+    public function test_add_on_lain_alone_maps_to_the_add_on_payload(): void
+    {
+        $this->fakePanel([self::row('rental-1', 'Budi', 'BK 1 AA', 'ACTIVE')]);
+
+        Livewire::test(RentalsList::class)
+            ->callAction(TestAction::make('create_rental')->table(), self::createForm([
+                'add_on_description' => 'GPS',
+                'add_on_amount' => 5000,
+            ]));
+
+        $this->assertSame(
+            ['description' => 'GPS', 'amount' => 5000],
+            $this->sentPayload()['addOn'],
+        );
+    }
+
     // ─── helpers ──────────────────────────────────────────────────────────────
 
     /**
