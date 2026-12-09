@@ -2,7 +2,8 @@
 -- Admin panel v1.0.1 — PRD-9 (find a sewa row) + PRD-10 (Buat sewa from the paper form).
 --
 -- ONE file on purpose: PRD-9 appends vehicle_category to v_rental_list and PRD-10 rewrites that
--- same view. Split in two, the second CREATE OR REPLACE could drop the column with no error.
+-- same view, so a second file would have to both carry the column and run after the first — any
+-- ordering slip is an error at push time (`cannot drop columns from view`), not a silent loss.
 -- Additive and mobile-safe. Local dev only — Farrel runs `npx supabase db push`. This migration
 -- cannot execute locally (no Postgres) and stays UNVERIFIED until that push.
 --
