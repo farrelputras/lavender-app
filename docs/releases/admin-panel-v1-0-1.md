@@ -1,7 +1,7 @@
 # Admin panel v1.0.1 — Find a sewa, write the paper form
 
-- **Status:** ✅ **delivered 2026-12-09** — migration applied, tests 59/262, live verification passed;
-  **one browser click-through still owed** (PRD-10 AC-1). Report: `docs/reports/admin-panel-v1-0-1.md`.
+- **Status:** ✅ **complete 2026-12-09** — migration applied, tests 59/262, live verification passed,
+  browser click-through confirmed. Report: `docs/reports/admin-panel-v1-0-1.md`.
 - **Delivers:** **PRD-9** (`docs/prd/PRD-9-sewa-table-findability.md`) + **PRD-10**
   (`docs/prd/PRD-10-buat-sewa-form.md`) — authoritative requirements + acceptance. Not restated here.
 - **Baseline = v1.0.0, untagged:** `admin-panel-v0.md` + `admin-panel-v1.md` (39/39 tests, no schema
@@ -77,4 +77,4 @@
 
 ## Implementation outcome
 
-Shipped 2026-12-09 — `20261209102217_admin_panel_v1_0_1.sql` applied (local = remote), tests **59/262**, live verification A–F passed, no scope cut; click-through owed.
+Shipped 2026-12-09 — `20261209102217_admin_panel_v1_0_1.sql` applied (local = remote), tests **59/262**, live verification A–F passed, click-through confirmed, no scope cut.

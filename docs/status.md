@@ -46,10 +46,9 @@ GoTrue login → JWT → PostgREST. **Local dev only — no hosting.**
   userless rentals for real borrowers until that OTA ships** (`docs/prd/PRD-10-buat-sewa-form-notes.md`).
 - **Designed, not scheduled:** **PRD-11** sewa bulk import from one file · **PRD-12** return process from
   the panel — `docs/prd/`.
-- **Still owed:** the **first browser click-through** of the Filament screens (owed since v0).
-  `20261209102217_admin_panel_v1_0_1.sql` is pushed and applied 2026-12-09 (local = remote), and
-  `docs/verification/admin-panel-v1-0-1.sql` passed every section A–F on production (snapshot name in all
-  three views, DP → one CASH row, `total_bill` 65 000, userless close → userless hutang, row counts back
-  to baseline, zero helpers left).
+- **Verified 2026-12-09:** `20261209102217_admin_panel_v1_0_1.sql` applied (local = remote); the live
+  script passed every section A–F on production (snapshot name in all three views, DP → one CASH row,
+  `total_bill` 65 000, userless close → userless hutang, row counts back to baseline, zero helpers left);
+  and the **first browser click-through** of the Filament screens is confirmed (owed since v0).
 - **Still open (each needs an RPC that does not exist yet):** full rental edit, hutang `jumlah_awal`
   edit, payment on a COMPLETED rental.

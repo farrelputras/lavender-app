@@ -293,8 +293,8 @@ Z2 helpers left: 0 (want 0)
 Damage check after the first failed run (before the fix): `TEST_V101` rows 0 across all six tables and
 `_testv101*` helpers 0 — the aborted file left nothing behind.
 
-## Still owed
+## Closing
 
-- **Farrel's browser click-through** — PRD-10 AC-1 (five sections, labels, no horizontal scroll at
-  1366×768), the filter chrome, and the option text `category · plate`. Only a browser closes these.
-- Then `docs/releases/admin-panel-v1-0-1.md` `## Implementation outcome` and this report's last gate.
+- ~~Farrel's browser click-through~~ — **confirmed 2026-12-09**: modal sections, filter chrome and the
+  three columns render. Release closed.
+- `docs/releases/admin-panel-v1-0-1.md` `## Implementation outcome` — filled.

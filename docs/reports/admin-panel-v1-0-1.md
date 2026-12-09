@@ -6,11 +6,10 @@
 - **Measured baseline, full dispatch briefs, risks:** `docs/reports/admin-panel-v1-0-1-log.md`
 - **Lead session:** `9router/free-to-paid` — deviation from `docs/agents/lead.md`'s Fable/Opus rule; same
   deviation Farrel accepted for admin-panel v0 (D-9). **Approval still required.**
-- **Status:** ▶ **Phase 2 — shipped to the DB, one gate left.** Migration `20261209102217_admin_panel_v1_0_1.sql`
-  pushed and applied 2026-12-09 (local = remote), verification script passed every section A–F on
-  production. **Farrel owes one browser click-through**; then the release plan's outcome section closes.
-- **Test record:** `docs/reports/admin-panel-v1-0-1-tests.md` — verdict **pass-with-gaps** (the gaps are
-  the gates below, not failures).
+- **Status:** ✅ **Complete 2026-12-09.** Migration applied and verified on production, **59/262 tests**,
+  reviewer signed off, Farrel's browser click-through confirmed. Local dev only — no OTA/APK/hosting.
+- **Test record:** `docs/reports/admin-panel-v1-0-1-tests.md` — verdict **pass-with-gaps**; every gap was a
+  release gate and all of them are now closed except the mobile A-1 (deliberately out of scope).
 - **Not a release:** local dev only — no OTA, APK, `version`, channel or hosting.
 
 ## Pre-execution state (measured 2026-12-09, by running the commands)
@@ -53,7 +52,8 @@ implementation plan so both developers code to one shape. Owning: backend owns `
 - [x] `rental-math-reviewer` sign-off on `rpc_create_rental` — **approve-with-notes**, no push-time math risk.
 - [x] Self-cleaning live smoke test (`docs/verification/admin-panel-v1-0-1.sql`) — **every section A–F
       passed on production**, row counts back to baseline, 0 helpers left. Values in the log.
-- [ ] First browser click-through of the Filament screens — modal sections, filter chrome, three columns.
+- [x] First browser click-through of the Filament screens — confirmed by Farrel 2026-12-09: modal sections,
+      filter chrome and the three columns render.
 - [x] Docs: `docs/status.md`, the component trap, PRD-10 `(A-1)` + notes, PRD-9/PRD-10 status lines.
       The release plan's outcome section is owed **after** the push.
 
@@ -90,6 +90,31 @@ Docs written **concurrently by Farrel** (`3de2ab1`, `96d68b5`) are his; this rep
   `RentalDetailScreen` and `PengembalianScreen` on a perpetual spinner** — not the "—" PRD-10 BR-13
   claimed; lists are safe. Fixed as v1.0.6 content; PRD-10 amended `(A-1)`; interim rule recorded.
 - Migration is static-checked only — the first `db push` is its first execution.
+
+## Execution record
+
+- **What happened.** Four dispatches in the planned order, each Lead-verified before the next gate opened;
+  ① and ③ overlapped with ②. The migration landed one file carrying both PRDs, exactly as the release plan
+  demanded. Full dispatch records, including two verification-script defects found only on the first real
+  run, are in the log.
+- **Problems and solutions.** (1) The release doc's claim that a second `CREATE OR REPLACE VIEW` would
+  "silently drop" `vehicle_category` was false — Postgres errors; the one-file rule stands on ordering.
+  (2) PRD-10's accepted "—" was false — a userless rental is a **perpetual spinner** on mobile; traced,
+  escalated, ruled `[by-Farrel]` as v1.0.6 content with an interim rule. (3) The verification script
+  violated `vehicles_created_by_fkey` and then hid its own A–F output; both fixed in the script, not
+  papered over.
+- **Bottlenecks.** None caused by the agents; the only stalls were the two production-script bugs, each
+  fixed in one follow-up. The 39-test baseline in the release plan was stale (42); measured, recorded.
+- **Tech debt.** **No new entry.** Farrel declined one for A-1 (2026-12-09) — it is recorded in
+  `docs/status.md` and PRD-10 `(A-1)` instead. Debt #9's rule was followed for the RPC rewrite.
+- **Workflow that paid off.** Pinning the **current** RPC body in the brief (not the original `0005` file)
+  is what kept the v1.0.3 auth-gate regression from recurring; the reviewer checked that premise first.
+  Brokering payload key names in the plan let both developers code to one shape without talking.
+  A reviewer's MEDIUM became a HIGH only because it was traced before ship — worth repeating.
+- **Still open, by design.** Mobile A-1 (v1.0.6) · the panel's unnamed gaps from v1 (full rental edit,
+  hutang `jumlah_awal`, payment on a COMPLETED rental) · PRD-11/PRD-12 undesigned in this release.
+
+
 
 ## Approval
 
