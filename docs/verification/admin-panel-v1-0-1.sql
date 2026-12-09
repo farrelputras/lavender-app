@@ -28,9 +28,18 @@
 --
 -- Two rules from ./README.md are obeyed: impersonation + the RPC call happen
 -- atomically inside one PL/pgSQL helper (session state does not survive pooling),
--- and every helper is dropped in Section Z. Every test returns a plain-text row.
+-- and every helper is dropped in Section Z. Every check appends a plain-text line to
+-- a TEMP table; the final SELECT prints them all, in order (`db query -f` shows only
+-- the last result set).
 -- Fixtures are tagged TEST_V101 in notes/plates and are deleted by id in Section Z.
 -- ============================================================================
+
+
+-- `db query -f` prints only the LAST statement's result set. Every check below buffers
+-- its line here, so the final SELECT emits the whole report. TEMP = session-scoped;
+-- nothing is written to `public`, so Section Z owes it no cleanup.
+DROP TABLE IF EXISTS _testv101_results;
+CREATE TEMP TABLE _testv101_results (seq int, line text);
 
 
 -- ── Section 0: helper ───────────────────────────────────────────────────────
@@ -50,7 +59,8 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Sanity: must print the spoofed UUID, not NULL. An admin uid is expected below.
-SELECT _testv101_call('99999999-9999-4999-8999-999999999999', 'SELECT 1') AS sanity;
+INSERT INTO _testv101_results (seq, line)
+SELECT 0, 'sanity: ' || _testv101_call('99999999-9999-4999-8999-999999999999', 'SELECT 1');
 
 -- Fixture inserts run under the real admin identity, resolved here in the same call.
 -- Every audit trigger stamps created_by = auth.uid() on INSERT (0004_triggers.sql:19)
@@ -74,24 +84,27 @@ $$ LANGUAGE plpgsql;
 -- ── Section A: view shape ───────────────────────────────────────────────────
 
 -- A1: every v_rental_list row carries a valid category. Expect null=0 invalid=0, total>0.
-SELECT format('A1 vehicle_category: null=%s invalid=%s total=%s (want 0, 0, >0)',
+INSERT INTO _testv101_results (seq, line)
+SELECT 10, format('A1 vehicle_category: null=%s invalid=%s total=%s (want 0, 0, >0)',
   count(*) FILTER (WHERE vehicle_category IS NULL),
   count(*) FILTER (WHERE vehicle_category NOT IN ('MOTOR', 'MOBIL')),
-  count(*)) AS result
+  count(*))
 FROM v_rental_list;
 
 -- A2: all three views still expose user_name. Expect 1,1,1.
-SELECT format('A2 user_name columns: v_rental_list=%s v_hutang=%s v_rentals_due_today=%s (want 1,1,1)',
+INSERT INTO _testv101_results (seq, line)
+SELECT 11, format('A2 user_name columns: v_rental_list=%s v_hutang=%s v_rentals_due_today=%s (want 1,1,1)',
   (SELECT count(*) FROM information_schema.columns
     WHERE table_schema = 'public' AND table_name = 'v_rental_list'    AND column_name = 'user_name'),
   (SELECT count(*) FROM information_schema.columns
     WHERE table_schema = 'public' AND table_name = 'v_hutang'         AND column_name = 'user_name'),
   (SELECT count(*) FROM information_schema.columns
     WHERE table_schema = 'public' AND table_name = 'v_rentals_due_today' AND column_name = 'user_name')
-) AS result;
+);
 
 -- A3: vehicle_category is the LAST column (CREATE OR REPLACE can only append). Expect 1.
-SELECT format('A3 vehicle_category is last column: %s (want 1)',
+INSERT INTO _testv101_results (seq, line)
+SELECT 12, format('A3 vehicle_category is last column: %s (want 1)',
   (SELECT CASE WHEN c.ordinal_position = m.max_pos THEN 1 ELSE 0 END
      FROM information_schema.columns c
      JOIN (SELECT max(ordinal_position) AS max_pos
@@ -99,7 +112,7 @@ SELECT format('A3 vehicle_category is last column: %s (want 1)',
             WHERE table_schema = 'public' AND table_name = 'v_rental_list') m ON true
     WHERE c.table_schema = 'public' AND c.table_name = 'v_rental_list'
       AND c.column_name = 'vehicle_category')
-) AS result;
+);
 
 
 -- ── Section B/C/D: userless create by an admin — snapshot, DP, helm ──────────
@@ -112,7 +125,8 @@ INSERT INTO vehicles (id, name, plate, category, rate_6h, rate_12h, rate_24h, no
 $q$) AS result;
 
 -- B1: the create itself. Expect "... | OK (no error raised)".
-SELECT _testv101_call(
+INSERT INTO _testv101_results (seq, line)
+SELECT 20, 'B1 create: ' || _testv101_call(
   (SELECT user_id::text FROM app_config WHERE role = 'admin'),
   $q$
   SELECT rpc_create_rental(jsonb_build_object(
@@ -137,10 +151,11 @@ SELECT _testv101_call(
       'amount', 200000, 'method', 'CASH', 'paidAt', now(), 'notes', 'TEST_V101 DP'))
   ))
   $q$
-) AS result;
+);
 
 -- B2: the row itself. Expect rows=1 user_id_null=1 and the 7 snapshot values.
-SELECT format('B2 rental snapshot: rows=%s user_id_null=%s nama=%s nim=%s kampus=%s phone=%s alamat=%s teman=%s teman_phone=%s',
+INSERT INTO _testv101_results (seq, line)
+SELECT 21, format('B2 rental snapshot: rows=%s user_id_null=%s nama=%s nim=%s kampus=%s phone=%s alamat=%s teman=%s teman_phone=%s',
   count(*),
   count(*) FILTER (WHERE user_id IS NULL),
   COALESCE(max(penyewa_nama), '<null>'),
@@ -149,39 +164,44 @@ SELECT format('B2 rental snapshot: rows=%s user_id_null=%s nama=%s nim=%s kampus
   COALESCE(max(penyewa_phone), '<null>'),
   COALESCE(max(penyewa_alamat), '<null>'),
   COALESCE(max(teman_nama), '<null>'),
-  COALESCE(max(teman_phone), '<null>')
-) AS result
+  COALESCE(max(teman_phone), '<null>'))
 FROM rentals WHERE id = 'd1010000-0000-4000-8000-000000000021';
 
 -- B3: the Sewa list view shows the snapshot name. Expect user_name='Budi Santoso'.
-SELECT format('B3 v_rental_list.user_name: %s (want Budi Santoso)',
-  COALESCE(max(user_name), '<no row>')) AS result
+INSERT INTO _testv101_results (seq, line)
+SELECT 22, format('B3 v_rental_list.user_name: %s (want Budi Santoso)',
+  COALESCE(max(user_name), '<no row>'))
 FROM v_rental_list WHERE id = 'd1010000-0000-4000-8000-000000000021';
 
 -- B4: due today + ACTIVE → the Beranda widget sees it. Expect rows_present=1.
-SELECT format('B4 v_rentals_due_today: rows_present=%s user_name=%s (want 1, Budi Santoso)',
-  count(*), COALESCE(max(user_name), '<no row>')) AS result
+INSERT INTO _testv101_results (seq, line)
+SELECT 23, format('B4 v_rentals_due_today: rows_present=%s user_name=%s (want 1, Budi Santoso)',
+  count(*), COALESCE(max(user_name), '<no row>'))
 FROM v_rentals_due_today WHERE id = 'd1010000-0000-4000-8000-000000000021';
 
 -- C1: exactly one payment row, CASH 200000. Expect payment_rows=1 matching=1.
-SELECT format('C1 DP payment: payment_rows=%s cash_200000=%s (want 1,1)',
-  count(*), count(*) FILTER (WHERE amount = 200000 AND method = 'CASH')) AS result
+INSERT INTO _testv101_results (seq, line)
+SELECT 30, format('C1 DP payment: payment_rows=%s cash_200000=%s (want 1,1)',
+  count(*), count(*) FILTER (WHERE amount = 200000 AND method = 'CASH'))
 FROM payments WHERE rental_id = 'd1010000-0000-4000-8000-000000000021';
 
 -- C2: v_rentals.total_paid. Expect 200000.
-SELECT format('C2 v_rentals.total_paid: %s (want 200000)',
-  COALESCE(max(total_paid), -1)) AS result
+INSERT INTO _testv101_results (seq, line)
+SELECT 31, format('C2 v_rentals.total_paid: %s (want 200000)',
+  COALESCE(max(total_paid), -1))
 FROM v_rentals WHERE id = 'd1010000-0000-4000-8000-000000000021';
 
 -- D1: the helm add-on shape survived the RPC. Expect Sewa helm / 20000.
-SELECT format('D1 add_on: description=%s amount=%s (want Sewa helm, 20000)',
+INSERT INTO _testv101_results (seq, line)
+SELECT 40, format('D1 add_on: description=%s amount=%s (want Sewa helm, 20000)',
   COALESCE(add_on->>'description', '<null>'),
-  COALESCE(add_on->>'amount', '<null>')) AS result
+  COALESCE(add_on->>'amount', '<null>'))
 FROM rentals WHERE id = 'd1010000-0000-4000-8000-000000000021';
 
 -- D2: ACTIVE total_bill = tarif + helm - discount. Expect 65000.
-SELECT format('D2 v_rentals.total_bill: %s (want 65000 = 50000 + 20000 - 5000)',
-  COALESCE(max(total_bill), -1)) AS result
+INSERT INTO _testv101_results (seq, line)
+SELECT 41, format('D2 v_rentals.total_bill: %s (want 65000 = 50000 + 20000 - 5000)',
+  COALESCE(max(total_bill), -1))
 FROM v_rentals WHERE id = 'd1010000-0000-4000-8000-000000000021';
 
 
@@ -193,7 +213,8 @@ INSERT INTO vehicles (id, name, plate, category, rate_6h, rate_12h, rate_24h, no
 $q$) AS result;
 
 -- E1: userless create, no payments. Expect OK.
-SELECT _testv101_call(
+INSERT INTO _testv101_results (seq, line)
+SELECT 50, 'E1 create: ' || _testv101_call(
   (SELECT user_id::text FROM app_config WHERE role = 'admin'),
   $q$
   SELECT rpc_create_rental(jsonb_build_object(
@@ -208,10 +229,11 @@ SELECT _testv101_call(
     'penyewaNama', 'TEST_V101 Userless Close'
   ))
   $q$
-) AS result;
+);
 
 -- E2: close with subtotalSewa 50000, nothing paid → sisa 50000. Expect OK.
-SELECT _testv101_call(
+INSERT INTO _testv101_results (seq, line)
+SELECT 51, 'E2 close: ' || _testv101_call(
   (SELECT user_id::text FROM app_config WHERE role = 'admin'),
   $q$
   SELECT rpc_close_rental(
@@ -223,21 +245,23 @@ SELECT _testv101_call(
       'notes',        'TEST_V101 closed'
     ))
   $q$
-) AS result;
+);
 
 -- E3: the auto-debt row. Expect hutang_rows=1 user_id_null=1 jumlah_awal=50000.
-SELECT format('E3 hutang: hutang_rows=%s user_id_null=%s jumlah_awal=%s (want 1,1,50000)',
+INSERT INTO _testv101_results (seq, line)
+SELECT 52, format('E3 hutang: hutang_rows=%s user_id_null=%s jumlah_awal=%s (want 1,1,50000)',
   count(*),
   count(*) FILTER (WHERE user_id IS NULL),
-  COALESCE(max(jumlah_awal), -1)) AS result
+  COALESCE(max(jumlah_awal), -1))
 FROM hutang WHERE rental_id = 'd1010000-0000-4000-8000-000000000022';
 
 -- E4: the Hutang list shows the snapshot name, not NULL. Expect rows=1, name = TEST_V101 Userless Close, status AKTIF.
-SELECT format('E4 v_hutang: rows=%s user_name=%s jumlah_awal=%s status=%s (want 1, TEST_V101 Userless Close, 50000, AKTIF)',
+INSERT INTO _testv101_results (seq, line)
+SELECT 53, format('E4 v_hutang: rows=%s user_name=%s jumlah_awal=%s status=%s (want 1, TEST_V101 Userless Close, 50000, AKTIF)',
   count(*),
   COALESCE(max(user_name), '<null>'),
   COALESCE(max(jumlah_awal), -1),
-  COALESCE(max(status::text), '<null>')) AS result
+  COALESCE(max(status::text), '<null>'))
 FROM v_hutang WHERE rental_id = 'd1010000-0000-4000-8000-000000000022';
 
 
@@ -254,7 +278,8 @@ INSERT INTO vehicles (id, name, plate, category, rate_6h, rate_12h, rate_24h, no
 $q$) AS result;
 
 -- F1: create with a real userId. Expect OK.
-SELECT _testv101_call(
+INSERT INTO _testv101_results (seq, line)
+SELECT 60, 'F1 create: ' || _testv101_call(
   (SELECT user_id::text FROM app_config WHERE role = 'admin'),
   $q$
   SELECT rpc_create_rental(jsonb_build_object(
@@ -269,16 +294,18 @@ SELECT _testv101_call(
     'notes',     'TEST_V101 disposable'
   ))
   $q$
-) AS result;
+);
 
 -- F2: v_rental_list. Expect user_name='TEST_V101 User Backed' (u.name, not the snapshot).
-SELECT format('F2 v_rental_list: user_name=%s (want TEST_V101 User Backed)',
-  COALESCE(max(user_name), '<no row>')) AS result
+INSERT INTO _testv101_results (seq, line)
+SELECT 61, format('F2 v_rental_list: user_name=%s (want TEST_V101 User Backed)',
+  COALESCE(max(user_name), '<no row>'))
 FROM v_rental_list WHERE id = 'd1010000-0000-4000-8000-000000000023';
 
 -- F3: v_rentals_due_today. Expect rows_present=1 and the same real name.
-SELECT format('F3 v_rentals_due_today: rows_present=%s user_name=%s (want 1, TEST_V101 User Backed)',
-  count(*), COALESCE(max(user_name), '<no row>')) AS result
+INSERT INTO _testv101_results (seq, line)
+SELECT 62, format('F3 v_rentals_due_today: rows_present=%s user_name=%s (want 1, TEST_V101 User Backed)',
+  count(*), COALESCE(max(user_name), '<no row>'))
 FROM v_rentals_due_today WHERE id = 'd1010000-0000-4000-8000-000000000023';
 
 -- F4: v_hutang with a real user_id. A manual hutang on the same rental is enough
@@ -290,8 +317,9 @@ INSERT INTO hutang (id, user_id, rental_id, jumlah_awal, notes) VALUES
    'd1010000-0000-4000-8000-000000000023', 25000, 'TEST_V101 disposable');
 $q$) AS result;
 
-SELECT format('F4 v_hutang: rows=%s user_name=%s (want 1, TEST_V101 User Backed)',
-  count(*), COALESCE(max(user_name), '<no row>')) AS result
+INSERT INTO _testv101_results (seq, line)
+SELECT 63, format('F4 v_hutang: rows=%s user_name=%s (want 1, TEST_V101 User Backed)',
+  count(*), COALESCE(max(user_name), '<no row>'))
 FROM v_hutang WHERE id = 'd1010000-0000-4000-8000-000000000031';
 
 
@@ -330,18 +358,25 @@ DROP FUNCTION IF EXISTS _testv101_seed(text);
 DROP FUNCTION IF EXISTS _testv101_call(text, text);
 
 -- Z1: zero fixture rows anywhere. Every count must be 0.
-SELECT format('Z1 sweep: users=%s vehicles=%s rentals=%s hutang=%s payments=%s charges=%s (want all 0)',
+INSERT INTO _testv101_results (seq, line)
+SELECT 90, format('Z1 sweep: users=%s vehicles=%s rentals=%s hutang=%s payments=%s charges=%s (want all 0)',
   (SELECT count(*) FROM users    WHERE name  LIKE 'TEST_V101%'),
   (SELECT count(*) FROM vehicles WHERE plate LIKE 'TESTV101%'),
   (SELECT count(*) FROM rentals  WHERE notes LIKE 'TEST_V101%'),
   (SELECT count(*) FROM hutang   WHERE notes LIKE 'TEST_V101%'),
   (SELECT count(*) FROM payments WHERE notes LIKE 'TEST_V101%'),
   (SELECT count(*) FROM charges  WHERE description LIKE 'TEST_V101%')
-) AS result;
+);
 
 -- Z2: no helper survives. Expect 0.
-SELECT format('Z2 helpers left: %s (want 0)',
-  count(*)) AS result
+INSERT INTO _testv101_results (seq, line)
+SELECT 91, format('Z2 helpers left: %s (want 0)',
+  count(*))
 FROM pg_proc p
 JOIN pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname = 'public' AND p.proname LIKE '_testv101%';
+
+-- The only visible result of `db query -f`: every section's line, in order.
+-- TEMP tables are session-scoped — this one dies with the session, no Z cleanup needed.
+SELECT string_agg(line, E'\n' ORDER BY seq) AS verification_report
+FROM _testv101_results;
