@@ -164,8 +164,10 @@ three views, a userless `rpc_create_rental`, DP + helm money math, and a userles
 `rpc_close_rental`.
 
 Uses disposable fixtures tagged `TEST_V101`, self-cleans, ends with a zero-row sweep and a helper
-residue check. One `_testv101_call` helper does the `auth.uid()` impersonation and the RPC call in a
-single round trip (README rule 1); it is dropped in Section Z (rule 2).
+residue check. Two helpers: `_testv101_call` does the `auth.uid()` impersonation and the RPC call in a
+single round trip (README rule 1); `_testv101_seed` runs fixture INSERTs under the real admin identity,
+because the audit trigger stamps `created_by` and that column FKs to `auth.users`. Both are dropped in
+Section Z (rule 2).
 
 **NOT YET RUN** — written 2026-12-09 with the migration. Run it after Farrel's
 `npx supabase db push`:

@@ -52,6 +52,24 @@ $$ LANGUAGE plpgsql;
 -- Sanity: must print the spoofed UUID, not NULL. An admin uid is expected below.
 SELECT _testv101_call('99999999-9999-4999-8999-999999999999', 'SELECT 1') AS sanity;
 
+-- Fixture inserts run under the real admin identity, resolved here in the same call.
+-- Every audit trigger stamps created_by = auth.uid() on INSERT (0004_triggers.sql:19)
+-- and created_by FKs to auth.users, so a fixture insert needs an identity that exists
+-- there — the sanity id above does not, and the GUC it leaves behind would otherwise
+-- leak into every later plain INSERT. No EXCEPTION block on purpose: a broken fixture
+-- must abort the script loudly, as before.
+CREATE OR REPLACE FUNCTION _testv101_seed(p_sql text) RETURNS text AS $$
+DECLARE
+  v_admin text;
+BEGIN
+  SELECT user_id::text INTO v_admin FROM app_config WHERE role = 'admin';
+  PERFORM set_config('request.jwt.claim.sub', v_admin, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin)::text, true);
+  EXECUTE p_sql;
+  RETURN 'seeded as admin';
+END;
+$$ LANGUAGE plpgsql;
+
 
 -- ── Section A: view shape ───────────────────────────────────────────────────
 
@@ -88,8 +106,10 @@ SELECT format('A3 vehicle_category is last column: %s (want 1)',
 -- Rental A (…21) on vehicle A (…11): tarif 50000, discount 5000, helm 20000,
 -- DP 200000 CASH, no userId key at all. One create serves B, C and D.
 
+SELECT _testv101_seed($q$
 INSERT INTO vehicles (id, name, plate, category, rate_6h, rate_12h, rate_24h, notes) VALUES
   ('d1010000-0000-4000-8000-000000000011', 'TEST_V101 Motor A', 'TESTV101A', 'MOTOR', 15000, 25000, 40000, 'TEST_V101 disposable');
+$q$) AS result;
 
 -- B1: the create itself. Expect "... | OK (no error raised)".
 SELECT _testv101_call(
@@ -167,8 +187,10 @@ FROM v_rentals WHERE id = 'd1010000-0000-4000-8000-000000000021';
 
 -- ── Section E: close a userless rental with sisa > 0 → hutang(user_id NULL) ──
 
+SELECT _testv101_seed($q$
 INSERT INTO vehicles (id, name, plate, category, rate_6h, rate_12h, rate_24h, notes) VALUES
   ('d1010000-0000-4000-8000-000000000012', 'TEST_V101 Motor B', 'TESTV101B', 'MOTOR', 15000, 25000, 40000, 'TEST_V101 disposable');
+$q$) AS result;
 
 -- E1: userless create, no payments. Expect OK.
 SELECT _testv101_call(
@@ -221,11 +243,15 @@ FROM v_hutang WHERE rental_id = 'd1010000-0000-4000-8000-000000000022';
 
 -- ── Section F: control — a real user_id still renders its real name ──────────
 
+SELECT _testv101_seed($q$
 INSERT INTO users (id, name, phone, notes) VALUES
   ('d1010000-0000-4000-8000-000000000001', 'TEST_V101 User Backed', '0800000000', 'TEST_V101 disposable');
+$q$) AS result;
 
+SELECT _testv101_seed($q$
 INSERT INTO vehicles (id, name, plate, category, rate_6h, rate_12h, rate_24h, notes) VALUES
   ('d1010000-0000-4000-8000-000000000013', 'TEST_V101 Motor C', 'TESTV101C', 'MOTOR', 15000, 25000, 40000, 'TEST_V101 disposable');
+$q$) AS result;
 
 -- F1: create with a real userId. Expect OK.
 SELECT _testv101_call(
@@ -257,10 +283,12 @@ FROM v_rentals_due_today WHERE id = 'd1010000-0000-4000-8000-000000000023';
 
 -- F4: v_hutang with a real user_id. A manual hutang on the same rental is enough
 --     for the display path (the close-path hutang is covered by E). Expect the real name.
+SELECT _testv101_seed($q$
 INSERT INTO hutang (id, user_id, rental_id, jumlah_awal, notes) VALUES
   ('d1010000-0000-4000-8000-000000000031',
    'd1010000-0000-4000-8000-000000000001',
    'd1010000-0000-4000-8000-000000000023', 25000, 'TEST_V101 disposable');
+$q$) AS result;
 
 SELECT format('F4 v_hutang: rows=%s user_name=%s (want 1, TEST_V101 User Backed)',
   count(*), COALESCE(max(user_name), '<no row>')) AS result
@@ -298,6 +326,7 @@ DELETE FROM vehicles WHERE id IN (
   'd1010000-0000-4000-8000-000000000012',
   'd1010000-0000-4000-8000-000000000013');
 
+DROP FUNCTION IF EXISTS _testv101_seed(text);
 DROP FUNCTION IF EXISTS _testv101_call(text, text);
 
 -- Z1: zero fixture rows anywhere. Every count must be 0.
