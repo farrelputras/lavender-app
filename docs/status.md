@@ -46,9 +46,10 @@ GoTrue login → JWT → PostgREST. **Local dev only — no hosting.**
   userless rentals for real borrowers until that OTA ships** (`docs/prd/PRD-10-buat-sewa-form-notes.md`).
 - **v1.0.2** (2026-12-11): **PRD-12** close a sewa from the panel + **PRD-11** sewa bulk import (22-column
   CSV, preview before write) — code complete, **87 / 393 tests**, `docs/releases/admin-panel-v1-0-2.md`.
-  ⏳ **Open: four live gates** — `docs/verification/admin-panel-v1-0-2.sql` never executed, the
-  `LIVE_ACCEPTANCE=1` no-hutang close test, the browser click-through of the two new screens, and the live
-  preview-writes-nothing row counts. Until they run, every DB-only AC is unproven: do not read this as shipped.
+  ⏳ **Open: two live gates, both write fixtures** — `docs/verification/admin-panel-v1-0-2.sql`
+  (A–G + Z, never executed) and the `LIVE_ACCEPTANCE=1` no-hutang close test. **Already proven live
+  2026-12-11:** the browser click-through (return page, import preview, ACTIVE-only column, 501/500) and
+  the preview-writes-nothing row counts (10/7/1/5 unchanged).
 - 🔴 **The v1.0.1 interim rule (below) now covers imports too** — every imported rental is userless, so it
   spins on Mom's phone until the v1.0.6 OTA. Do not import real borrowers' rentals before that OTA.
 - **Verified 2026-12-09:** `20261209102217_admin_panel_v1_0_1.sql` applied (local = remote); the live

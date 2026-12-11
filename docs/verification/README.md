@@ -12,8 +12,11 @@ regression suite if a migration ever gets rebuilt from scratch.
 From the repo root (the Supabase CLI is a devDependency of the root workspace — always `npx`):
 
 ```powershell
-npx supabase db query --linked -f docs/verification/<script>.sql
+npx supabase db query --remote -f docs/verification/<script>.sql
 ```
+
+CLI v3.5 renamed `--linked` to `--remote` (it resolves the linked project the same way — verified
+2026-12-11: "Target: project lavender-app-supabase … production"). Add `--read-only` for a plain read.
 
 Or paste section-by-section into the Supabase SQL editor. Every script here is written so each
 test returns a **plain text result row** (not a `RAISE NOTICE`), because NOTICE output isn't
@@ -207,4 +210,5 @@ The PRD-11 import section is appended before Section Z by its own dispatch.
 | D | A second close RAISEs `Rental … not found or not ACTIVE` and mutates nothing (BR-10, server half) |
 | E | Pre-existing charge 20000 + DP 30000 counted exactly once at close (`total_bill` 130000, paid 70000, `hutang` 60000); while ACTIVE, `v_rentals.total_bill` ignored the charge — why the page must not seed from it |
 | F | Hutang iff Sisa > 0 across all four fixtures; the `v_rentals` read path shows what the preview promised |
+| G | **Import section (PRD-11).** G1 counts before the save loop (the preview leaves them untouched — the live half of AC-3); G2 hand-enters the "Buat sewa" reference; G3 three import rows → three `rpc_create_rental` calls; G4 imported row 1 `total_bill` = the hand-entered reference (AC-6); G5 the RPC's vehicle side effect; G6 post-import counts, then the imported rows are deleted |
 | Z | Fixtures swept to zero, `_testv102_*` helpers dropped and confirmed absent |

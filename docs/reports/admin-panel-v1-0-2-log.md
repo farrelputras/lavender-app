@@ -355,3 +355,35 @@ Farrel's `c934628 docs(agents): drop model routing rules from playbooks and skil
 this release ran; the 11 contaminated files were his and are committed by him. Nothing from this release
 touched them. Per D-44 that edit also removes the ladder this Lead had to deviate from twice — future
 Leads will dispatch on the session model by default, which is what actually worked.
+
+## Live browser click-through — Lead, 2026-12-11 (Chrome DevTools, `php artisan serve --port=8123`)
+
+Real panel, real Supabase, real JWT. **Nothing was saved**: no rental was created or closed, no file was
+imported. Every check below is a read or a render.
+
+| Check | Result |
+|---|---|
+| Sewa list, first column | `""` header first, then Penyewa/… — the return button sits in column 1; **ACTIVE rows only**, COMPLETED rows render it empty (screenshot) |
+| Header actions | `Buat sewa` and `Impor sewa` side by side; no third header button |
+| Old row actions | `Ubah catatan` + `Hapus` render as labelled buttons with icons |
+| Return page via the button | `?rental=…` resolves; context block shows penyewa · kendaraan/plat · mulai · jatuh tempo · bensin keluar 1 kotak; waktu kembali = now (2026-12-11 22:08); bensin kembali prefilled **1**, max 8; KM empty; subtotal **30000** = tarif + add_on; diskon 0; *Sisa (pratinjau): Rp 30.000* with the "not sent to server" caption; `Batal` + `Simpan pengembalian` |
+| AC-9 direct URL | `?rental=` of a COMPLETED rental → redirected to the Sewa list, no form rendered |
+| Import modal | `Impor sewa` opens a dialog with helper text, `Unduh template`, CSV field, dropzone, `Simpan 0 baris` **disabled** |
+| Template download (AC-2) | Real download: `template-sewa.csv`, **22 columns in BR-3 order**, exactly **1 line**, CRLF |
+| 3-row valid preview (AC-3) | `3 baris · 3 valid · 0 tidak valid`, rows listed, `Simpan 3 baris` enabled |
+| **Preview writes nothing (AC-3/AC-8)** | DB counts before = after = `rentals 10 · payments 7 · hutang 1 · charges 5 · vehicles TERSEDIA 22`. Both the 3-row and the 500-row preview |
+| 501 rows (AC-9) | Refused with *"File berisi lebih dari 500 baris data. Maksimal 500 baris per impor — pecah filenya."*, `Simpan 0 baris` disabled, **zero RPC** |
+| 500 rows (AC-9 + OQ-3 at ceiling) | Accepted: `500 baris · 0 valid · 500 tidak valid` rendered in **≈ 13.3 s** including upload. Every row carried its own reason (`kendaraan N 9999 ZZ1 tidak ditemukan`) |
+| Console | **zero errors** across the whole run |
+
+**OQ-3 answered again, at the ceiling instead of 100 rows:** the preview is usable at 500 rows but the
+wait is 13 s, not 0.15 s — the cost scales far worse than linearly (the 1 MB payload the ② dispatch measured
+at 100 rows). At the current 500 cap that is tolerable; it is the number to watch if the cap ever rises.
+
+**Still owed, and both write fixtures to production:** the verification SQL (A–G + Z) and the
+`LIVE_ACCEPTANCE=1` no-hutang close test. Neither was run — they need Farrel's explicit go-ahead, not a
+silent execution. Also noted: `supabase db query` in CLI v3.5 uses `--remote`, not the `--linked` this repo's
+verification README documented; README corrected.
+
+**Served with `php artisan serve --port=8123`** (background, local). The server is still up; kill it before
+committing anything that assumes port freedom.

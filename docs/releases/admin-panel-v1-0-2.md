@@ -45,13 +45,15 @@ All of PRD-11 and PRD-12 shipped. Nothing cut. Settled during scoping:
 - [x] **Pint `--dirty` clean** on touched files; `pnpm run docs:check` green.
 - [x] **`rental-math-reviewer` sign-off** — approve-with-notes: typed numbers only, no `total_bill`/`Sisa`/
       hutang arithmetic in PHP, preview reproduces the body's `GREATEST(0, …)`.
-- [ ] **Preview writes nothing** (PRD-11 AC-3/AC-8) — proven at the panel surface only; **the live row-count
-      assertion is still owed**.
+- [x] **Preview writes nothing** (PRD-11 AC-3/AC-8) — proven live 2026-12-11: row counts identical across a
+      3-row and a 500-row preview.
 - [ ] **Self-cleaning live smoke test** (`docs/verification/admin-panel-v1-0-2.sql`, sections A–G + Z) —
-      **never executed**. It carries every DB-only AC plus the 3-row import → close → cleanup proof.
+      **never executed**. It carries every DB-only AC plus the close + 3-row import → cleanup proof.
 - [ ] **New live test** `test_a_close_that_clears_the_bill_creates_no_hutang…` — written, needs
       `LIVE_ACCEPTANCE=1` and real credentials.
-- [ ] **Browser click-through** — the import preview and the return page are new screens.
+- [x] **Browser click-through** — done live 2026-12-11 (Lead, Chrome DevTools): ACTIVE-only first column,
+      return page + prefill + preview, COMPLETED URL refused, template = 22 CRLF columns, 501 rejected,
+      500 previewed, zero console errors.
 - [x] **Docs in the same pass** — `admin-panel.md:41`; `docs/status.md`; both PRD status lines; this file.
 
 ## Open decisions
