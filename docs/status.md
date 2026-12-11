@@ -44,8 +44,8 @@ GoTrue login → JWT → PostgREST. **Local dev only — no hosting.**
   `RentalDetailScreen` and `PengembalianScreen` on a **perpetual spinner** — `getUserSummary(null)` throws
   and `load()` has no `catch`. The fix is **v1.0.6 content**. **Interim rule `[by-Farrel]`: do not create
   userless rentals for real borrowers until that OTA ships** (`docs/prd/PRD-10-buat-sewa-form-notes.md`).
-- **Designed, not scheduled:** **PRD-11** sewa bulk import from one file · **PRD-12** return process from
-  the panel — `docs/prd/`.
+- **Scheduled next — admin-panel v1.0.2:** **PRD-11** sewa bulk import from one file · **PRD-12** return
+  process from the panel — `docs/prd/`, plan `docs/releases/admin-panel-v1-0-2.md`.
 - **Verified 2026-12-09:** `20261209102217_admin_panel_v1_0_1.sql` applied (local = remote); the live
   script passed every section A–F on production (snapshot name in all three views, DP → one CASH row,
   `total_bill` 65 000, userless close → userless hutang, row counts back to baseline, zero helpers left);

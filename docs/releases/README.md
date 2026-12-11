@@ -19,6 +19,24 @@ Per-release detail lives in the spec (`docs/releases/v1-0-N.md`) and the executi
 No release after v1.0.0 shipped an APK or bumped `version` — all OTA. Why that matters is a standing
 rule, kept in `docs/traps.md`.
 
+## Admin panel releases (`apps/lavender-admin/` — local dev only)
+
+Separate numbering from mobile; the prefix `admin-panel-` keeps the two `v1.0.1`s apart. No release here
+ever ships OTA, an APK, a `version` bump or hosting — rollback is `git revert` plus reverse SQL.
+
+| Rel | Date | State | Data change | Tests | Docs |
+|---|---|---|---|---|---|
+| **admin-panel v1.0.1** | 2026-12-09 | ✅ closed | migration `20261209102217` applied (local = remote) | 59 / 262 | `admin-panel-v1-0-1.md` · `reports/admin-panel-v1-0-1.md` (+ `-log`, `-tests`) · `verification/admin-panel-v1-0-1.sql` |
+| **admin-panel v1** | 2026-12-08 | ✅ closed (untagged baseline) | none | 39 / 39 | `reports/admin-panel-v1.md` |
+| **admin-panel v0** | 2026-12-08 | ✅ closed (untagged baseline) | none | 21 / 68 (+8 live) | `reports/admin-panel-v0.md` · `-tests.md` |
+
+**admin-panel v1.0.1 — "find a sewa, write the paper form."** PRD-9 gave the Sewa list Kategori/Kendaraan/
+Plat columns plus search, status filter and two sorts, display-only (no new `SupabaseClient` method). PRD-10
+made "Buat sewa" follow the paper form: free-text penyewa snapshot with nullable `user_id`, helm add-on, DP
+via `newPayments`. Ride-along: `connectTimeout(3)` → `10` (a timeout was reading as "no vehicles").
+Open consequence, ruled `[by-Farrel]`: a panel-created userless rental spins forever on two mobile screens —
+mobile `v1.0.6` content, interim rule in `docs/status.md`.
+
 ## What each release did
 
 **v1.0.5 — "you can tell which fields you can change."** PRD-8: one field-box visual convention

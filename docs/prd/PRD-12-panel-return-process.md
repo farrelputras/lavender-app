@@ -1,8 +1,8 @@
 # PRD-12 — Sewa bisa dikembalikan dari panel
 
 - **PRD:** 12 — rujuk sebagai **PRD-12**. PRD keempat untuk `apps/lavender-admin/`.
-- **Status:** 🟡 DESIGNED — disetujui `[by-Farrel]` 2026-12-09. Belum dijadwalkan; panel tidak punya
-  release ledger, PM menaksir langsung.
+- **Status:** 🟡 DESIGNED — disetujui `[by-Farrel]` 2026-12-09 dan **dijadwalkan di admin-panel v1.0.2**
+  (`docs/releases/admin-panel-v1-0-2.md`), slice pertama. Baseline suite 59 test. Belum mulai.
 - **Author:** Product · 2026-12-09 (permintaan Farrel; panel v1 delivered 2026-12-08). **Priority:**
   tinggi — panel bisa membuat sewa tapi tidak bisa menutupnya; satu-satunya jalan tutup adalah HP Mom.
 - **Related:** `docs/prd/PRD-9-sewa-table-findability.md` · `docs/prd/PRD-10-buat-sewa-form.md` ·
@@ -73,7 +73,7 @@ yang disengaja karena *"the return calc lives in the mobile flow; duplicated log
 | **AC-8** | Tombol simpan tidak bisa dobel; request gagal menampilkan pesan Postgres asli dan halaman tetap terbuka. |
 | **AC-9** | Sewa COMPLETED dan CANCELLED tidak menawarkan pengembalian; membuka URL halaman langsung untuk sewa itu ditolak. |
 | **AC-10** | *Ubah catatan* dan *Hapus* terender sebagai tombol berlabel; konfirmasi hapus dan efek hapus sama seperti sebelum PRD ini. |
-| **AC-11** | Tidak ada migration baru, RPC baru, atau method `SupabaseClient` baru; 39 test panel tetap hijau, ditambah test untuk AC-1, AC-4, AC-7, AC-9. |
+| **AC-11** | Tidak ada migration baru, RPC baru, atau method `SupabaseClient` baru; 59 test panel tetap hijau, ditambah test untuk AC-1, AC-4, AC-7, AC-9. |
 
 ## Scope
 
@@ -103,14 +103,14 @@ yang disengaja karena *"the return calc lives in the mobile flow; duplicated log
 
 ## Open questions
 
-- **OQ-1 (Farrel).** `PengembalianScreen.tsx:219` prefill subtotal dari `tarif` saja dan `:186` diskon
-  kosong, sedangkan panel prefill `tarif + add_on.amount` dan `discount`. Keduanya menghasilkan subtotal
-  berbeda bila sewa punya add-on atau diskon. Apakah prefill HP memang disengaja sebagai "harga akhir",
-  atau hutang teknis yang perlu PRD sendiri? Panel memakai prefill yang tidak membuang keduanya.
-- **OQ-2 (PM).** D-3 menyentuh tabel yang sama dengan PRD-9 (kolom + filter/sort). Urutkan PRD-9 dulu
-  atau gabungkan jadi satu paket panel?
-- **OQ-3 (Lead).** `docs/agents/components/admin-panel.md:41` menyebut "all seven write RPCs return VOID";
-  `rpc_close_rental` mengembalikan `jsonb`. Baris itu basi — koreksi saat implementasi, jangan tambah method.
+- **OQ-1 (Farrel, open).** `PengembalianScreen.tsx:219` prefill subtotal dari `tarif` saja dan `:186`
+  diskon kosong, sedangkan panel prefill `tarif + add_on.amount` dan `discount`. Disengaja sebagai
+  "harga akhir", atau hutang teknis yang perlu PRD sendiri? Panel memakai prefill yang tidak membuang
+  keduanya.
+- **OQ-2** ✅ Dijawab oleh urutan: PRD-9 sudah selesai di v1.0.1, tidak perlu digabung — panel menambah
+  kolom aksi pertama saja.
+- **OQ-3 (Lead, v1.0.2)** koreksi `docs/agents/components/admin-panel.md:41` saat implementasi; jangan
+  tambah method client.
 
 ## What this costs
 

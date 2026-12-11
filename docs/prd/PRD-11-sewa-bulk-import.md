@@ -1,7 +1,8 @@
 # PRD-11 — Sewa bisa diisi banyak sekaligus dari satu file
 
 - **PRD:** 11 — refer to this as **PRD-11**. Third PRD for `apps/lavender-admin/`.
-- **Status:** 🟡 DESIGNED — not scheduled. No release assigned; the admin panel has no release ledger.
+- **Status:** 🟡 DESIGNED — ✅ **scheduled `[by-Farrel]` 2026-12-09: admin-panel v1.0.2**
+  (`docs/releases/admin-panel-v1-0-2.md`) — second in that release, after PRD-12. Baseline 59/262 tests.
 - **Author:** Product · 2026-12-09 (request from Farrel).
 - **Priority:** medium. Today each sewa is typed into a modal, one at a time.
 - **Related:** **PRD-10** (`docs/prd/PRD-10-buat-sewa-form.md`, approved 2026-12-09) — decides whether a
@@ -36,9 +37,9 @@ isi sebelum eksekusi.
 |---|---|
 | **BR-1** | Sewa page punya header action kedua, **Impor sewa**, di samping **Buat sewa**. Tombol **Unduh template** ada di dalam modal impor, bukan tombol header ketiga. |
 | **BR-2** | Modal impor = dua langkah dalam satu modal: (1) `FileUpload` CSV + link unduh template, (2) setelah file dipilih, **tabel preview** baris-per-baris dengan verdict valid/invalid + alasannya, lalu tombol **Simpan N baris**. Tidak ada tulisan ke DB sebelum tombol itu ditekan. |
-| **BR-3** | Template CSV: satu header row, tanpa contoh baris data, UTF-8, kolom persis berurutan: `penyewa, kendaraan, mulai, jatuh_tempo, paket_hari, paket_jam, tarif, bensin_kotak, km, add_on, add_on_amount, diskon, tujuan, catatan`. Tanggal `YYYY-MM-DD HH:mm`. Nama file `template-sewa.csv`. |
-| **BR-4** | `penyewa` **sebelum PRD-10**: dicocokkan ke `users.name` — trimmed, case-insensitive; tidak ketemu atau cocok ke lebih dari satu = baris invalid. **Setelah PRD-10**: nilai CSV diteruskan apa adanya sebagai `penyewa_nama`, tanpa lookup, karena penyewa boleh tidak terdaftar. `kendaraan` selalu dicocokkan ke `vehicles.plate` (trimmed, case-insensitive, tidak ketemu = invalid). Panel tidak pernah meminta UUID. |
-| **BR-5** | Validasi preview mencerminkan form "Buat sewa": penyewa ada & unik; kendaraan ada & `TERSEDIA`; `jatuh_tempo` > `mulai`; `paket_hari` ≥ 0; `paket_jam` ∈ {0, 6, 12}; `tarif` ≥ 0 wajib; `bensin_kotak` ≥ 0 wajib; angka lain integer; `diskon`/`add_on_amount` kosong = 0; `km`/`tujuan`/`catatan`/`add_on` kosong = null/`''`. |
+| **BR-3** | Template CSV: satu header row, tanpa contoh baris data, UTF-8, kolom persis berurutan — 14 kolom lama (`penyewa_nama, kendaraan, mulai, jatuh_tempo, paket_hari, paket_jam, tarif, bensin_kotak, km, add_on, add_on_amount, diskon, tujuan, catatan`) lalu 8 kolom snapshot PRD-10 (`penyewa_nim, penyewa_kampus, penyewa_phone, penyewa_alamat, teman_nama, teman_phone, jaminan, dp`) — **(A-1)** 22 kolom; `penyewa` kini bernama `penyewa_nama`. Tanggal `YYYY-MM-DD HH:mm`. Nama file `template-sewa.csv`. |
+| **BR-4** | `penyewa` **sebelum PRD-10**: dicocokkan ke `users.name` — trimmed, case-insensitive; tidak ketemu atau cocok ke lebih dari satu = baris invalid. **Setelah PRD-10** (berlaku sekarang — PRD-10 shipped di v1.0.1): nilai CSV diteruskan apa adanya sebagai `penyewa_nama`, tanpa lookup, karena penyewa boleh tidak terdaftar. `kendaraan` selalu dicocokkan ke `vehicles.plate` (trimmed, case-insensitive, tidak ketemu = invalid). Panel tidak pernah meminta UUID. |
+| **BR-5** | Validasi preview mencerminkan form "Buat sewa" **(A-1)**: `penyewa_nama` & `penyewa_phone` wajib terisi — free text, tanpa lookup; kendaraan ada & `TERSEDIA`; `jatuh_tempo` > `mulai`; `paket_hari` ≥ 0; `paket_jam` ∈ {0, 6, 12}; `tarif` ≥ 0 wajib; `bensin_kotak` ≥ 0 wajib; `dp` ≥ 0; angka lain integer; `diskon`/`add_on_amount` kosong = 0; `km`/`tujuan`/`catatan`/`add_on`/`jaminan` dan snapshot lain kosong = null/`''`. |
 | **BR-6** | Plat yang sama muncul dua kali dalam satu file = kemunculan kedua invalid ("kendaraan sudah dipakai baris N"), karena baris pertama akan membuatnya `DISEWA`. Cermin dari perilaku `rpc_create_rental`, bukan aturan baru. |
 | **BR-7** | Simpan = satu `rpc_create_rental` **per baris valid**, berurutan. Baris invalid tidak pernah dikirim. RPC gagal di tengah (mis. kendaraan sudah diambil orang lain) menandai baris itu gagal dan lanjut ke baris berikutnya. Modal ditutup dengan ringkasan "N disimpan · M gagal" plus daftar alasan gagal. |
 | **BR-8** | `tarif` dari CSV diteruskan apa adanya ke RPC. Panel tidak menghitung komposisi tarif, tidak membaca tarif kendaraan, tidak menyentuh §6 (D-22). |
@@ -53,7 +54,7 @@ isi sebelum eksekusi.
 | ID | Criterion |
 |---|---|
 | **AC-1** | Sewa page menampilkan "Impor sewa" di samping "Buat sewa"; modalnya punya `FileUpload` CSV dan link unduh template. |
-| **AC-2** | Unduh template menghasilkan `template-sewa.csv` berisi tepat satu header row dengan 14 kolom BR-3, terbuka di Excel sebagai 14 kolom terpisah. |
+| **AC-2** | Unduh template menghasilkan `template-sewa.csv` berisi tepat satu header row dengan 22 kolom BR-3 **(A-1)**, terbuka di Excel sebagai 22 kolom terpisah. |
 | **AC-3** | Upload file 3 baris valid → preview menampilkan 3 baris valid; jumlah baris di DB sebelum dan sesudah langkah preview identik. |
 | **AC-4** | Penyewa tidak dikenal (hanya berlaku sebelum PRD-10), plat tidak dikenal, kendaraan tidak `TERSEDIA`, `jatuh_tempo` sebelum `mulai`, atau `tarif` bukan angka — masing-masing menandai **hanya** baris itu invalid dengan alasan spesifik; baris lain tetap valid. |
 | **AC-5** | Dua baris dengan plat sama → baris pertama valid, kedua invalid dengan alasan menyebut nomor baris pertama. |
@@ -61,8 +62,8 @@ isi sebelum eksekusi.
 | **AC-7** | Satu baris gagal di level RPC saat simpan tidak membatalkan baris lain; baris yang sudah tersimpan tetap tersimpan, dan ringkasan menyebut baris gagal. |
 | **AC-8** | Preview dan validasi tidak menulis apa pun; impor tidak mengubah `users`/`payments`/`hutang`, dan `vehicles` hanya berubah status karena RPC. |
 | **AC-9** | File 501 baris ditolak dengan pesan sebelum ada RPC dipanggil; file 500 baris diterima. |
-| **AC-10** | Baris tanpa `penyewa`/`kendaraan`/`mulai`/`jatuh_tempo`/`tarif`/`bensin_kotak` ditolak sebagai invalid, bukan diisi default diam-diam. |
-| **AC-11** | Panel suite (39 test) tetap hijau, plus test baru: validasi preview, satu panggilan RPC per baris valid, nol panggilan sebelum konfirmasi. |
+| **AC-10** | Baris tanpa `penyewa_nama`/`penyewa_phone`/`kendaraan`/`mulai`/`jatuh_tempo`/`tarif`/`bensin_kotak` ditolak sebagai invalid, bukan diisi default diam-diam **(A-1)**. |
+| **AC-11** | Panel suite (59 test) tetap hijau, plus test baru: validasi preview, satu panggilan RPC per baris valid, nol panggilan sebelum konfirmasi. |
 
 ## Scope
 
@@ -91,17 +92,16 @@ isi sebelum eksekusi.
 
 ## Open questions
 
-- **OQ-1 (Farrel).** **Kolom template setelah PRD-10.** PRD-10 menambah snapshot penyewa (NIM, kampus,
-  HP, alamat, teman dekat) dan DP. Template di PRD ini masih 14 kolom lama. Ikutkan seluruh field kertas
-  ke template, atau tetap 14 kolom supaya file impor tetap sempit?
-- **OQ-2 (Farrel).** **Urutan.** Kalau PRD-10 belum jalan, impor tetap butuh penyewa terdaftar. Impor
-  sesudah PRD-10 lebih longgar. Mana yang lebih dulu?
+- **OQ-1** ✅ Answered `[by-Farrel]` 2026-12-09 — template diperlebar; lihat BR-3 / BR-5 / AC-2 / AC-10
+  **(A-1)**.
+- **OQ-2** ✅ Dijawab oleh urutan: PRD-10 shipped di v1.0.1, jadi `penyewa` lewat apa adanya sebagai
+  `penyewa_nama` (BR-4).
 - **OQ-3 (Lead).** Tabel preview 100+ baris di dalam modal: `RepeatableEntry` vs komponen tabel ringan —
   pilih saat implementasi, ukur dengan file 100 baris.
-- **OQ-4 (Farrel, deferred).** Kalau suatu saat Excel asli benar-benar perlu: dependency baru
-  (`PhpSpreadsheet`) butuh approval terpisah menurut `apps/lavender-admin/AGENTS.md`.
-- **OQ-5 (PM).** Import tetap satu modal tanpa job queue, jadi file 500 baris memblokir request HTTP
-  selama N panggilan RPC. Kalau itu terasa lambat, jawabannya antrian, bukan angka batas yang lebih kecil.
+- **OQ-4 (Farrel, deferred).** Excel asli → `PhpSpreadsheet` butuh approval terpisah
+  (`apps/lavender-admin/AGENTS.md`).
+- **OQ-5** ✅ PM: terima request blokir — 500 RPC berurutan tanpa queue; dicatat sebagai ceiling di plan,
+  bukan dipotong diam-diam.
 
 ## What this costs
 

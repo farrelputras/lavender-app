@@ -67,3 +67,18 @@ seeding the subtotal from it would discount twice and double-count charges once 
   has no storage path at all; if the panel becomes a primary close path this becomes a money/dispute risk,
   not a convenience gap.
 - **`v_rental_list` has no `ORDER BY`** (PRD-9 OQ-2) — the return button inherits that row order.
+
+## A-1 (2026-12-09) — wrap-up into v1.0.2
+
+Bookkeeping pass by Product; no requirement changed.
+
+- **Status** moved from "DESIGNED, not scheduled; the panel has no release ledger" to scheduled in
+  **admin-panel v1.0.2** (`docs/releases/admin-panel-v1-0-2.md`), first slice of that release — priority
+  tinggi because the panel still cannot close a sewa.
+- **AC-11** restated 39 → **59** tests: the real v1.0.1 baseline (42 at v1.0.1's start, 59 at its end —
+  `docs/reports/admin-panel-v1-0-1.md`).
+- **OQ-2** closed by sequencing: PRD-9 shipped in v1.0.1 on the same table, so PRD-12 adds only the first
+  action column. No merge, no conflict.
+- **OQ-3** stays Lead-owned and is now scheduled work, not a note: the release doc's ride-along line
+  assigns the `admin-panel.md:41` correction to the v1.0.2 pass.
+- **OQ-1 unchanged** — it is Farrel's, and nothing in either release depends on the answer.

@@ -38,3 +38,20 @@ with Farrel 2026-12-09.
 | D-2 | Column label **Kategori**, matching the Kendaraan page. |
 | D-3 | Status sort is lifecycle order, not alphabetical. |
 | D-4 | One global search box over penyewa name OR plat. |
+
+## A-1 (2026-12-09) — wrap-up after v1.0.1 shipped
+
+Bookkeeping pass by Product, no requirement changed. Status moved from "delivered, pending push" to
+**shipped**: the migration `20261209102217` is applied local = remote, the live script passed sections A–F
+and the browser click-through was confirmed (`docs/reports/admin-panel-v1-0-1.md`).
+
+Open questions closed with the answers they actually got:
+
+| OQ | Answer | Source |
+|---|---|---|
+| OQ-1 | Declined — no model-name search | Farrel, 2026-12-09 (this pass) |
+| OQ-2 | No default sort | `docs/releases/admin-panel-v1-0-1.md` §Scope |
+| OQ-3 | No index shipped | outcome — nothing indexed; BR-12 ceiling stands |
+
+`pg_trgm` was never debated again because the list stayed at 10 rows; BR-12 still names the ~500-row
+point where in-memory filtering stops being free.

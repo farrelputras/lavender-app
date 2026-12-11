@@ -1,8 +1,8 @@
 # PRD-10 — Buat sewa memakai formulir kertas, penyewa free text
 
 - **PRD:** 10 — refer to this as **PRD-10**. Second PRD for `apps/lavender-admin/`.
-- **Status:** ⏳ DELIVERED in admin-panel v1.0.1 (2026-12-09), approved `[by-Farrel]` 2026-12-09 —
-  pending `npx supabase db push` and the live verification script; see `docs/status.md` §Admin panel.
+- **Status:** ✅ **SHIPPED in admin-panel v1.0.1** (2026-12-09), approved `[by-Farrel]` 2026-12-09 —
+  migration applied (local = remote), live A–F passed, click-through confirmed; see `docs/status.md`.
 - **Author:** Product · 2026-12-09 (request from Farrel; panel v1 delivered 2026-12-08).
 - **Priority:** medium. The form forces a registered user and stacks 13 flat fields; Farrel cannot create a rental for a borrower who is not in `users`.
 - **Related:** `docs/prd/PRD-9-sewa-table-findability.md` (the Sewa list, separate) ·
@@ -102,12 +102,12 @@ The "Buat sewa" form can only pick a borrower from `users`. The real flow uses t
 
 ## Open questions
 
-- **OQ-1 (PM).** May the "—" on the mobile detail screen (BR-13) live until the next OTA, or does it
-  need one small mobile change in a future release?
-- **OQ-2 (Product).** *Keperluan* is stored in the existing `notes`. If Farrel wants it separate from
-  operational notes, that is a new `keperluan` column — cheap, but not requested yet.
-- **OQ-3 (Lead).** DP is not capped against `total_bill`; overpayment follows mobile behaviour. Confirm
-  no new guard is wanted.
+Two closed at delivery, one handed to Lead; reasoning in `docs/prd/PRD-10-buat-sewa-form-notes.md`.
+
+- **OQ-1** ✅ Accepted `[by-Farrel]` 2026-12-09, then superseded by **A-1**: a userless rental spins
+  forever, not "—"; the fix is v1.0.6 content and gets no debt entry.
+- **OQ-2** ✅ *Keperluan* writes to the existing `notes` (D-33); no `keperluan` column.
+- **OQ-3** Open (Lead) — DP is not capped against `total_bill`, following mobile; no guard added.
 
 ## What this costs
 

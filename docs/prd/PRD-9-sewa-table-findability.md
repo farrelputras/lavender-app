@@ -1,8 +1,8 @@
 # PRD-9 — The Sewa list shows jenis, model and plat — and you can find one row
 
 - **PRD:** 9 — refer to this as **PRD-9**. First PRD for `apps/lavender-admin/`.
-- **Status:** ⏳ DELIVERED in admin-panel v1.0.1 (2026-12-09) — pending `npx supabase db push` and the
-  live verification script; see `docs/status.md` §Admin panel.
+- **Status:** ✅ **SHIPPED in admin-panel v1.0.1** (2026-12-09) — migration applied (local = remote),
+  live script sections A–F passed, click-through confirmed; see `docs/status.md` §Admin panel.
 - **Author:** Product · 2026-12-09 (request from Farrel; panel v1 delivered 2026-12-08).
 - **Priority:** medium-low. Nothing is wrong on screen; the cost is reading every row to answer
   "which rentals are still ACTIVE" or "whose rental is N 324 AC".
@@ -94,13 +94,12 @@ All four behaviours below are therefore new code, not column flags.
 
 ## Open questions
 
-- **OQ-1 (Product, deferred).** Should search also match the model name, so typing `beat` finds the
-  vehicle without knowing its plate? Not requested; adding it later is one term in the same predicate.
-- **OQ-2 (PM).** When no sort is active, rows keep PostgREST's order (`v_rental_list` has no
-  `ORDER BY`). A default of "Mulai, newest first" would be friendlier but is a behaviour change nobody
-  asked for.
-- **OQ-3 (Lead).** `pg_trgm`/index work is not needed at today's row count; confirm before anyone adds
-  an index for BR-12.
+All three closed at delivery; reasoning in `docs/prd/PRD-9-sewa-table-findability-notes.md`.
+
+- **OQ-1** ✅ Declined `[by-Farrel]` 2026-12-09 — search stays penyewa/plat only; revisit only if it
+  bites, and it is one term in the same predicate.
+- **OQ-2** ✅ No default sort (PM, v1.0.1) — PostgREST order stands.
+- **OQ-3** ✅ No index shipped; BR-12's ~500-row ceiling is the trigger to revisit.
 
 ## What this costs
 

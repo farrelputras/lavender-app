@@ -53,19 +53,19 @@
 
 ## Release gates (verify & rollback)
 
-- [ ] **`php artisan test` green in `apps/lavender-admin/`** — 39 baseline + new tests for PRD-9 AC-3…AC-7
-      and PRD-10 AC-2…AC-9. Assert the rendered three columns fall out of the new view column.
-- [ ] **Pint clean.**
-- [ ] **`npx supabase migration list --linked`** shows the one migration listed and applied after Farrel's
-      push; `v_rental_list` still readable by an `admin` JWT (the grant survived), and `vehicle_category`
-      present for every row.
-- [ ] **`rental-math-reviewer` sign-off on `rpc_create_rental`** — header names every changed behavioural
-      line (debt #9); review old body against new. PRD-10 AC-4/AC-5 are the numbers at risk.
-- [ ] **Self-cleaning live smoke test**, row counts back to baseline: create a userless rental with a DP,
-      confirm both views show the snapshot name, helm `add_on` present, one `CASH` payment row; delete.
-- [ ] **First browser click-through of the Filament screens** — owed since v0, and both PRDs change what the
-      operator sees (modal sections, filter chrome). A green suite is not proof the form renders.
-- [ ] **Docs in the same pass:** `docs/status.md`; `docs/agents/components/admin-panel.md` if a trap
+- [x] **`php artisan test` green in `apps/lavender-admin/`** — **59 passed / 262 assertions** (42 measured
+      baseline, not 39). PRD-9 AC-3…AC-7 and PRD-10 AC-2…AC-9 covered; three columns fall out of the view.
+- [x] **Pint clean** on every touched file (`--dirty`); 3 pre-existing `bootstrap/providers.php` issues
+      recorded, not fixed.
+- [x] **`npx supabase migration list --linked`** — `local = remote = 20261209102217`, no drift;
+      `v_rental_list` readable under an `admin` JWT (grant survived), `vehicle_category` non-null on all rows.
+- [x] **`rental-math-reviewer` sign-off on `rpc_create_rental`** — **approve-with-notes** (D-30): guard
+      byte-identical, two additive hunks. PRD-10 AC-4/AC-5 safe.
+- [x] **Self-cleaning live smoke test**, row counts back to baseline — every section A–F passed on
+      production: snapshot name in all three views, helm `add_on`, one `CASH` row, `total_bill` 65 000.
+- [x] **First browser click-through of the Filament screens** — confirmed by Farrel 2026-12-09: modal
+      sections, filter chrome and the three columns render.
+- [x] **Docs in the same pass:** `docs/status.md`; `docs/agents/components/admin-panel.md` if a trap
       appears (view replacement is one). **The mobile "—" gets no debt entry yet** — Farrel's call
       2026-12-09: it waits until it actually bites. Recorded here so it does not read as drift.
 
