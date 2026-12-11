@@ -1,42 +1,33 @@
 # Admin panel v1.0.2 — Import sewa, close sewa
 
-- **Status:** scoped 2026-12-09 `[by-Farrel]` — **unblocked**: v1.0.1 closed 2026-12-09. Next up; not started.
+- **Status:** 🟢 **Code complete 2026-12-11** — `87 / 393` tests, reviewer signed off. **Live gates owed by
+  Farrel** (verification SQL, browser click-through). Record: `docs/reports/admin-panel-v1-0-2.md`.
 - **Delivers:** **PRD-11** (`docs/prd/PRD-11-sewa-bulk-import.md`) + **PRD-12**
   (`docs/prd/PRD-12-panel-return-process.md`, detail: `…-notes.md`) — authoritative requirements +
   acceptance. Not restated here.
-- **Baseline = v1.0.1 closed:** panel suite green at v1.0.1's final **59 / 262** (the "42" was that
-  release's *start*) and migration `20261209102217` applied to Supabase. Re-measure before dispatch; both
-  PRDs still say "39".
-- **Also rides along:** PRD-12 OQ-3 — stale line `docs/agents/components/admin-panel.md:41` ("all seven
-  write RPCs return VOID"; `rpc_close_rental` returns `jsonb`). Docs-only, corrected in the same pass.
-  **No debt-register item earns a seat:** #25 is deferred by Farrel, #2/#13 are mobile-side.
+- **Baseline = v1.0.1 closed:** panel suite green at v1.0.1's final **59 / 262** and migration
+  `20261209102217` applied to Supabase.
+- **Also rides along:** PRD-12 OQ-3 — the stale line `docs/agents/components/admin-panel.md:41` ("all seven
+  write RPCs return VOID"), corrected in this pass: six return `VOID`, `rpc_close_rental` returns `jsonb`.
 - **Ships as:** panel code only — no migration, no RPC, no new `SupabaseClient` method, no OTA/APK/
   hosting. Rollback = `git revert`; rentals already created/closed by it are **not** rolled back.
-- **Sequencing:** v1.0.1 ships first — PRD-11's widened template writes the snapshot columns v1.0.1
-  adds, and PRD-12's first action column builds on PRD-9's table. Inside v1.0.2: **PRD-12 first**
-  (priority tinggi: panel cannot close a sewa today), PRD-11 second. One delivery, one click-through.
-- **Implementation plan (the HOW):** owed — `docs/superpowers/plans/2026-12-…-admin-panel-v1-0-2.md`.
+- **Implementation plan (the HOW):** `docs/superpowers/plans/2026-12-11-admin-panel-v1-0-2.md`.
 
 ## Scope — in / cut
 
-**All of PRD-11 and PRD-12 ships.** Nothing is cut; two PRD texts are stale and Product owes the fix
-(Open decisions ①–②).
+All of PRD-11 and PRD-12 shipped. Nothing cut. Settled during scoping:
 
-- 🔴 **PRD-11 OQ-1 answered: template is widened** (Farrel, 2026-12-09) — 14 columns plus PRD-10's
-  required `penyewa_hp` and the snapshot fields (NIM, kampus, alamat, teman nama/HP, jaminan, DP). A
-  14-column import would create a rental the form itself refuses. **BR-3 / BR-5 / AC-2 / AC-10 do not
-  yet list these columns** — Product amends before the Lead plan is written.
-- **PRD-11 OQ-2 answered by sequencing:** PRD-10 ships in v1.0.1, so BR-4's *after PRD-10* branch
-  applies — `penyewa` passes through as `penyewa_nama`, no `users` lookup. Only `kendaraan` resolves.
-- **PRD-11 OQ-5: accept the blocking request.** 500 sequential RPCs in one HTTP request; no queue, no
-  lower cap. Recorded as a ceiling in the plan, not hidden.
-- **PRD-12 OQ-2 answered by sequencing:** PRD-9 ships in v1.0.1 on the same table — no merge needed,
-  PRD-12 adds only the first action column.
-- **PRD-12 OQ-1 is not a scope call.** Panel keeps `tarif + add_on` / `discount` prefill; whether the
-  mobile prefill is a bug stays Farrel's open question.
-- **Two PRDs, one file.** Both edit `RentalsList.php` (verdict: same release, not a conflict — PRD-12
-  column and PRD-11 header action touch different regions; sequential dispatches, one owner).
-- **Ride-along blast radius:** the playbook line is prose only.
+- 🔴 **PRD-11 OQ-1 answered: template is widened** `[by-Farrel]` 2026-12-09 — the 8 snapshot columns ride
+  along, 22 columns total. Product applied `(A-1)` to BR-3/BR-5/AC-2/AC-10 before the plan was written.
+- **PRD-11 OQ-2 answered by sequencing:** PRD-10 shipped in v1.0.1, so `penyewa` passes through as
+  `penyewa_nama`, no `users` lookup. Only `kendaraan` resolves.
+- **PRD-11 OQ-5: the blocking request is accepted.** 500 sequential RPCs in one HTTP request; no queue, no
+  lower cap. Recorded as a ceiling — the failure mode is PHP `max_execution_time`, and it stays untested.
+- **PRD-12 OQ-2 answered by sequencing:** PRD-9 shipped in v1.0.1 on the same table; PRD-12 adds the first
+  action column only.
+- **Two PRDs, one file, one owner:** both edit `RentalsList.php`; sequential dispatches, no conflict.
+- **One approved deviation:** `maxValue(8)` added to the "Buat sewa" BBM field (D-42) — PRD-11 BR-13 froze
+  that form, but a 9-box rental could not otherwise be closed from the panel.
 
 ## Out of scope (pointers only)
 
@@ -50,31 +41,37 @@
 
 ## Release gates (verify & rollback)
 
-- [ ] **`php artisan test` green in `apps/lavender-admin/`** — v1.0.1 baseline + PRD-11 AC-3…AC-10 and
-      PRD-12 AC-1/AC-4/AC-7/AC-9. AC-11's "39 test" is stale; the gate is *no test lost*.
-- [ ] **Pint `--dirty` clean** on touched files; `pnpm run docs:check` green.
-- [ ] **`rental-math-reviewer` sign-off** on the close page's payload: panel sends typed numbers only —
-      no `total_bill`, `Sisa` or hutang arithmetic in PHP (PRD-12 BR-6).
-- [ ] **Preview writes nothing** (PRD-11 AC-3/AC-8): row counts before/after preview identical,
-      asserted live, not only faked in tests.
-- [ ] **Self-cleaning live smoke test**, row counts back to baseline: import 3 rows → close one through
-      the panel → confirm `COMPLETED`, one `payments` row, one `hutang` iff Sisa > 0, vehicle `TERSEDIA`
-      → delete rentals and hutang. Second run with a 100-row file answers PRD-11 OQ-3 (preview table
-      renders, file does not hang the page).
-- [ ] **Browser click-through** — the import preview and the return page are new screens; a green suite
-      is not proof they render.
-- [ ] **Docs in the same pass:** `docs/versions`-free — `docs/status.md` admin section; the
-      `admin-panel.md:41` correction; PRD-11/PRD-12 status lines → point here; this file's outcome.
+- [x] **`php artisan test` green** — **87 passed / 393 assertions**, no test lost from 59 / 262.
+- [x] **Pint `--dirty` clean** on touched files; `pnpm run docs:check` green.
+- [x] **`rental-math-reviewer` sign-off** — approve-with-notes: typed numbers only, no `total_bill`/`Sisa`/
+      hutang arithmetic in PHP, preview reproduces the body's `GREATEST(0, …)`.
+- [ ] **Preview writes nothing** (PRD-11 AC-3/AC-8) — proven at the panel surface only; **the live row-count
+      assertion is still owed**.
+- [ ] **Self-cleaning live smoke test** (`docs/verification/admin-panel-v1-0-2.sql`, sections A–G + Z) —
+      **never executed**. It carries every DB-only AC plus the 3-row import → close → cleanup proof.
+- [ ] **New live test** `test_a_close_that_clears_the_bill_creates_no_hutang…` — written, needs
+      `LIVE_ACCEPTANCE=1` and real credentials.
+- [ ] **Browser click-through** — the import preview and the return page are new screens.
+- [x] **Docs in the same pass** — `admin-panel.md:41`; `docs/status.md`; both PRD status lines; this file.
 
 ## Open decisions
 
 | # | Question | Owner |
 |---|---|---|
-| ① | PRD-11 BR-3/BR-5/AC-2/AC-10 still list 14 columns; widened template is decided. Amend to the 8 new columns before the plan. | Product |
-| ② | Both PRDs say "39 test" and "not scheduled, no release assigned". Restate to the v1.0.1 baseline and point at this release. | Product |
-| ③ | ✅ **Resolved 2026-12-09** — `docs/status.md` now records PRD-9/PRD-10 as delivered v1.0.1. Still stale there: PRD-11/PRD-12 read "designed, not scheduled" — this file supersedes that line. | Product |
+| ① | ✅ Product amended PRD-11 BR-3/BR-5/AC-2/AC-10 to the widened 22-column template `(A-1)`. | closed |
+| ② | ✅ Both PRDs restated to the 59-test baseline and point at this release. | closed |
+| ③ | ✅ `docs/status.md` records PRD-9/PRD-10 as delivered v1.0.1; PRD-11/PRD-12 now read delivered here. | closed |
 
 ## Implementation outcome
 
-Filled at ship time — date, test count, ARs completed, deviations, click-through, whether any import was
-truncated at 500 rows.
+**2026-12-11.** Five commits (`c57ac52`, `608b132`, `4aef34a`, `b5e1c78`, `c82426a`); suite **87 / 393**,
+0 risky. **PRD-12 and PRD-11 are code-complete against every AC that can be proven without a live DB or a
+browser**; the DB half of AC-3/4/5/6/7/8 and the visual half of AC-1/2/8/10 are the gates above.
+
+**Deviations:** payment key `methodDescription` (the plan's `description` was wrong — D-40); preview clamps
+`max(0, …)` as the body does (D-41, PRD-12 BR-7 owes the wording); `maxValue(8)` on the create form
+(D-42, `[by-Farrel]`). **No import was truncated at 500 rows** — the cap rejects 501+ before any RPC.
+
+**Still open:** the four live gates · PRD-12 BR-7 wording (Product) · PRD-12 OQ-1 (Farrel) · the 500-RPC
+ceiling, untested end to end · the v1.0.1 interim rule now covers imported (userless) rentals until the
+v1.0.6 OTA ships.
