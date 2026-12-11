@@ -182,3 +182,29 @@ Section Z (rule 2).
 | E | `rpc_close_rental` with sisa > 0 on a userless rental → `hutang.user_id IS NULL`, `v_hutang.user_name` = snapshot name |
 | F | Control: a rental with a real `user_id` still renders its real name in all three views |
 | Z | Fixtures swept to zero, `_testv101_call` dropped and confirmed absent |
+
+### `admin-panel-v1-0-2.sql`
+
+Verifies the **close path** the admin panel v1.0.2 drives (PRD-12) against the already-deployed
+`rpc_close_rental` — v1.0.2 ships no migration (Tech Debt #9: no `CREATE OR REPLACE`). It proves what
+the new return page assumes: the typed return time and `kondisi_kembali` land verbatim, `total_bill`
+is recomputed and floored by `GREATEST(0, …)`, exactly one `hutang` iff Sisa > 0, a second close on a
+COMPLETED rental is refused without mutating, and a pre-existing charge + DP are counted exactly once.
+
+Uses disposable fixtures tagged `TEST_V102`, self-cleans, ends with a zero-row sweep and a helper
+residue check. `_testv102_call` / `_testv102_seed` follow the same two rules as v1.0.1's helpers and
+are dropped in Section Z.
+
+**NOT YET RUN** — written 2026-12-11 with the page:
+`npx supabase db query --linked -f docs/verification/admin-panel-v1-0-2.sql`.
+The PRD-11 import section is appended before Section Z by its own dispatch.
+
+| Section | What it proves |
+|---|---|
+| A | Close with Sisa > 0: `COMPLETED`, `returned_at` = the typed time, `kondisi_kembali` = the typed object, one charge + one payment, `total_bill = 120000 + 25000 − 15000`, one userless `hutang` (80000), vehicle back `TERSEDIA` |
+| B | Fully paid close → zero `hutang`; a `LAINNYA` payment proves the body reads `methodDescription`, not `description` |
+| C | `GREATEST(0, …)`: subtotal 10000 − discount 50000 stores 0, not −40000, and creates no `hutang` |
+| D | A second close RAISEs `Rental … not found or not ACTIVE` and mutates nothing (BR-10, server half) |
+| E | Pre-existing charge 20000 + DP 30000 counted exactly once at close (`total_bill` 130000, paid 70000, `hutang` 60000); while ACTIVE, `v_rentals.total_bill` ignored the charge — why the page must not seed from it |
+| F | Hutang iff Sisa > 0 across all four fixtures; the `v_rentals` read path shows what the preview promised |
+| Z | Fixtures swept to zero, `_testv102_*` helpers dropped and confirmed absent |

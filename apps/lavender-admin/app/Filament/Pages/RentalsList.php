@@ -115,6 +115,7 @@ final class RentalsList extends SupabaseListPage
                     ], 'Sewa dibuat.')),
             ])
             ->columns([
+                TextColumn::make('return_action')->label('')->view('filament.tables.columns.return-button'),
                 TextColumn::make('user_name')->label('Penyewa')->searchable()->sortable(),
                 TextColumn::make('vehicle_category')->label('Kategori'),
                 TextColumn::make('vehicle_name')->label('Kendaraan'),
@@ -130,6 +131,7 @@ final class RentalsList extends SupabaseListPage
                 Action::make('update_rental')
                     ->label('Ubah catatan')
                     ->icon(Heroicon::OutlinedPencilSquare)
+                    ->button()
                     ->schema([
                         Textarea::make('notes')->label('Catatan')->rows(4),
                     ])
@@ -146,6 +148,7 @@ final class RentalsList extends SupabaseListPage
                     ->label('Hapus')
                     ->icon(Heroicon::OutlinedTrash)
                     ->color('danger')
+                    ->button()
                     ->requiresConfirmation()
                     ->modalHeading('Hapus sewa?')
                     ->modalDescription(fn (array $record): string => "Sewa {$record['user_name']} ({$record['vehicle_label']}) beserta pembayaran, biaya, dan hutang terkait akan dihapus permanen. Jika sewa masih AKTIF, kendaraan dilepas kembali (TERSEDIA).")
