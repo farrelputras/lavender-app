@@ -95,7 +95,7 @@ final class RentalsList extends SupabaseListPage
                             DateTimePicker::make('start_at')->label('Hari / Tanggal + Jam')->seconds(false)->format('Y-m-d H:i:s')->required(),
                             TextInput::make('paket_hari')->label('Renc lama sewa')->numeric()->default(1)->required()->minValue(0),
                             Select::make('paket_jam')->label('Jam sewa')->options(['0' => '0', '6' => '6', '12' => '12'])->default('0')->required(),
-                            TextInput::make('bensin_kotak')->label('BBM')->numeric()->default(4)->minValue(0),
+                            TextInput::make('bensin_kotak')->label('BBM')->numeric()->default(4)->minValue(0)->maxValue(8),
                             TextInput::make('tujuan')->label('Tujuan'),
                         ]),
                         Section::make('Penyewa')->columns(2)->schema([

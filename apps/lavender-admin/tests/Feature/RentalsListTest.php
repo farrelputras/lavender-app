@@ -242,6 +242,19 @@ class RentalsListTest extends TestCase
             ->assertHasFormErrors(['penyewa_nama', 'penyewa_phone']);
     }
 
+    public function test_create_rental_rejects_more_than_eight_bbm_boxes(): void
+    {
+        $this->fakePanel([self::row('rental-1', 'Budi', 'BK 1 AA', 'ACTIVE')]);
+
+        Livewire::test(RentalsList::class)
+            ->callAction(TestAction::make('create_rental')->table(), self::createForm([
+                'bensin_kotak' => 9,
+            ]))
+            ->assertHasFormErrors(['bensin_kotak']);
+
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/rpc/rpc_create_rental'));
+    }
+
     // ─── Adversarial: the developer's own claims, tested at the boundaries ─────
 
     public function test_status_sort_ties_keep_the_input_order_in_both_directions(): void
