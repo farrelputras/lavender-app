@@ -1,8 +1,6 @@
 # Developer — Frontend — Playbook
 
 **Type:** subagent only
-**Model:** Sonnet at high/xhigh effort. If Sonnet is unavailable → **stop and hand to Farrel**; never
-substitute Opus or Fable.
 **Never:** touch backend code (Supabase, SQL, RLS, Edge Functions, connector implementations).
 
 ## Identity
@@ -41,9 +39,6 @@ file paths in the brief.
   a backend implementation. For a *brand-new* connector you code against the signature only after the
   backend has materialized its type (you can't typecheck against a type that doesn't exist yet); for
   *changes to an existing* contract you work in parallel with the backend against the agreed signature.
-
-## Model routing
-- Primary: Sonnet, high/xhigh. Fallback: **none** — if Sonnet is unavailable, stop and tell Farrel.
 
 ## Tools
 - Read, Grep, Glob, Edit, Write, Bash. (Bash for `pnpm run compile`, `pnpm test`, `pnpm run lint`.)

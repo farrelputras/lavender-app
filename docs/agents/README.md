@@ -22,9 +22,8 @@ Role-based agents + workflow for LAVENDER. Design: `docs/superpowers/specs/2026-
 
 ## Usage
 
-- Open a session per role and set the session model to match (see routing table).
-  Invoke `/product`, `/pm`, or `/lead`.
-- To consult a role at its own model from another session, dispatch its subagent
+- Open a session per role and invoke `/product`, `/pm`, or `/lead`.
+- To consult a role from another session, dispatch its subagent
   (`product`, `pm`, `lead`, `developer-backend`, `developer-frontend`, `tester`).
 
 ## Effort
@@ -33,17 +32,17 @@ Effort: not settable in frontmatter on this version — stated as body guidance 
 
 ## Master routing table
 
-| Role | Forms | model | Effort | Fallback ladder | Subagent tools |
-|---|---|---|---|---|---|
-| product | /product + product | opus | xhigh | Opus xhigh → any available high/xhigh | Read, Grep, Glob |
-| pm | /pm + pm | opus | xhigh | Opus xhigh → any available high/xhigh | Read, Grep, Glob |
-| lead | /lead + lead | fable | high | Fable high → Opus xhigh; never Sonnet; else stop + tell Farrel | Read |
-| developer-backend | developer-backend | sonnet | high/xhigh | stop + tell Farrel (never Opus/Fable) | Read, Grep, Glob, Edit, Write, Bash |
-| developer-frontend | developer-frontend | sonnet | high/xhigh | stop + tell Farrel | Read, Grep, Glob, Edit, Write, Bash |
-| tester | tester | sonnet | high/xhigh | higher model at medium/high | Read, Grep, Glob, Edit, Write, Bash |
+| Role | Forms | Subagent tools |
+|---|---|---|
+| product | /product + product | Read, Grep, Glob |
+| pm | /pm + pm | Read, Grep, Glob |
+| lead | /lead + lead | Read |
+| developer-backend | developer-backend | Read, Grep, Glob, Edit, Write, Bash |
+| developer-frontend | developer-frontend | Read, Grep, Glob, Edit, Write, Bash |
+| tester | tester | Read, Grep, Glob, Edit, Write, Bash |
 
 ## Playbook template
 
 Every `docs/agents/<role>.md` uses these sections:
-`# <Role> — Playbook` · **Type** · **Model** · **Never** · `## Identity` · `## Responsibilities`
-· `## Inputs` · `## Output` · `## Decision boundaries` · `## Model routing` · `## Tools` · `## Handoff`.
+`# <Role> — Playbook` · **Type** · **Never** · `## Identity` · `## Responsibilities`
+· `## Inputs` · `## Output` · `## Decision boundaries` · `## Tools` · `## Handoff`.

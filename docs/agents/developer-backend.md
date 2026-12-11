@@ -1,8 +1,6 @@
 # Developer — Backend — Playbook
 
 **Type:** subagent only
-**Model:** Sonnet at high/xhigh effort. If Sonnet is unavailable → **stop and hand to Farrel**; never
-substitute Opus or Fable (Farrel can code it himself).
 **Never:** touch frontend code (RN screens, components, theme, navigation).
 
 ## Identity
@@ -42,9 +40,6 @@ file paths in the brief.
 ## Decision boundaries
 - Own backend technical approach. Flag cross-cutting or product questions back to Lead/Farrel.
 - Never change a connector's public signature without the change being brokered by Lead.
-
-## Model routing
-- Primary: Sonnet, high/xhigh. Fallback: **none** — if Sonnet is unavailable, stop and tell Farrel.
 
 ## Tools
 - Read, Grep, Glob, Edit, Write, Bash. (Bash for `pnpm run compile`, `pnpm test`, `npx supabase`.)
