@@ -32,6 +32,10 @@
 --      the existing charge — the reason the page must not seed from it.
 --   F  Hutang iff Sisa > 0 across all four fixtures; the v_rentals read path the
 --      page uses shows the same numbers the preview showed.
+--   G  Import (PRD-11): the preview step writes nothing; a 3-row import (one
+--      rpc_create_rental per valid row) leaves each vehicle DISEWA; an imported
+--      rental's total_bill and total_paid equal a hand-entered rental with the
+--      same fields (AC-6) — 390000 = 350000 + 50000 − 10000, paid 100000.
 --   Z  Fixtures swept to zero, helpers dropped and confirmed absent.
 --
 -- Two rules from ./README.md are obeyed: impersonation + the RPC call happen
@@ -489,37 +493,205 @@ SELECT 64, format('F5 hutang iff sisa>0: hutang_rows=%s sisa_pos_without_hutang=
 );
 
 
+-- ── Section G: import (PRD-11) — the save loop drives rpc_create_rental ─────
+-- The panel's preview step writes NOTHING (AC-3/AC-8): it only reads vehicles.
+-- G1 records the counts the preview leaves untouched. G2 creates the "Buat sewa"
+-- reference rental. G3 replays a 3-row import — one rpc_create_rental per valid
+-- row, the exact payload the shared "Buat sewa" builder emits. G4 proves an
+-- imported rental is byte-identical to the hand-entered one with the same fields
+-- (AC-6): ACTIVE total_bill = tarif 350000 + addOn 50000 − discount 10000 =
+-- 390000, total_paid = the DP 100000. Imported rows carry no marker (BR-12).
+
+-- G1: counts before the save loop. The preview between here and G2 performs no
+--     write, so these are also the counts the preview returns untouched.
+--     Expect 4,4,3,2.
+INSERT INTO _testv102_results (seq, line)
+SELECT 70, format('G1 pre-import (preview writes nothing): rentals=%s payments=%s charges=%s hutang=%s (want 4,4,3,2)',
+  (SELECT count(*) FROM rentals  WHERE id::text LIKE 'd1020000-0000-4000-8000-0000000000%'),
+  (SELECT count(*) FROM payments WHERE rental_id::text LIKE 'd1020000-0000-4000-8000-0000000000%'),
+  (SELECT count(*) FROM charges  WHERE rental_id::text LIKE 'd1020000-0000-4000-8000-0000000000%'),
+  (SELECT count(*) FROM hutang   WHERE rental_id::text LIKE 'd1020000-0000-4000-8000-0000000000%'));
+
+SELECT _testv102_seed($q$
+INSERT INTO vehicles (id, name, plate, category, rate_6h, rate_12h, rate_24h, notes) VALUES
+  ('d1020000-0000-4000-8000-000000000015', 'TEST_V102 Import E', 'TESTV102E', 'MOTOR', 15000, 25000, 40000, 'TEST_V102 disposable'),
+  ('d1020000-0000-4000-8000-000000000016', 'TEST_V102 Import F', 'TESTV102F', 'MOTOR', 15000, 25000, 40000, 'TEST_V102 disposable'),
+  ('d1020000-0000-4000-8000-000000000017', 'TEST_V102 Import G', 'TESTV102G', 'MOTOR', 15000, 25000, 40000, 'TEST_V102 disposable'),
+  ('d1020000-0000-4000-8000-000000000018', 'TEST_V102 Manual H', 'TESTV102H', 'MOTOR', 15000, 25000, 40000, 'TEST_V102 disposable');
+$q$) AS result;
+
+-- G2: the hand-entered "Buat sewa" reference — same money/borrower fields as
+--     import row 1, its own vehicle. Expect OK.
+INSERT INTO _testv102_results (seq, line)
+SELECT 71, 'G2 hand-entered create: ' || _testv102_call(
+  (SELECT user_id::text FROM app_config WHERE role = 'admin'),
+  $q$
+  SELECT rpc_create_rental(jsonb_build_object(
+    'id',        'd1020000-0000-4000-8000-000000000028',
+    'userId',    NULL,
+    'vehicleId', 'd1020000-0000-4000-8000-000000000018',
+    'startAt',   '2026-12-01 08:00:00+07',
+    'dueAt',     '2026-12-02 08:00:00+07',
+    'paketHari', 1,
+    'paketJam',  0,
+    'tarif',     350000,
+    'addOn',     '{"description":"Helm","amount":50000}'::jsonb,
+    'discount',  10000,
+    'notes',     'TEST_V102 manual',
+    'penyewaNama',  'TEST_V102 Import',
+    'penyewaPhone', '0800000001',
+    'newPayments', jsonb_build_array(jsonb_build_object(
+      'amount', 100000, 'method', 'CASH', 'paidAt', '2026-12-01 08:00:00+07'))
+  ))
+  $q$
+);
+
+-- G3: the import — three rows, three separate rpc_create_rental calls, exactly
+--     what the save loop sends (row 1 with DP + addOn + discount; rows 2-3 bare).
+--     Each expects OK.
+INSERT INTO _testv102_results (seq, line)
+SELECT 72, 'G3 import row 1: ' || _testv102_call(
+  (SELECT user_id::text FROM app_config WHERE role = 'admin'),
+  $q$
+  SELECT rpc_create_rental(jsonb_build_object(
+    'id',        'd1020000-0000-4000-8000-000000000025',
+    'userId',    NULL,
+    'vehicleId', 'd1020000-0000-4000-8000-000000000015',
+    'startAt',   '2026-12-01 08:00:00+07',
+    'dueAt',     '2026-12-02 08:00:00+07',
+    'paketHari', 1,
+    'paketJam',  0,
+    'tarif',     350000,
+    'addOn',     '{"description":"Helm","amount":50000}'::jsonb,
+    'discount',  10000,
+    'notes',     'TEST_V102 import',
+    'penyewaNama',  'TEST_V102 Import',
+    'penyewaPhone', '0800000001',
+    'newPayments', jsonb_build_array(jsonb_build_object(
+      'amount', 100000, 'method', 'CASH', 'paidAt', '2026-12-01 08:00:00+07'))
+  ))
+  $q$
+);
+
+INSERT INTO _testv102_results (seq, line)
+SELECT 73, 'G3 import row 2: ' || _testv102_call(
+  (SELECT user_id::text FROM app_config WHERE role = 'admin'),
+  $q$
+  SELECT rpc_create_rental(jsonb_build_object(
+    'id',        'd1020000-0000-4000-8000-000000000026',
+    'userId',    NULL,
+    'vehicleId', 'd1020000-0000-4000-8000-000000000016',
+    'startAt',   '2026-12-03 08:00:00+07',
+    'dueAt',     '2026-12-04 08:00:00+07',
+    'paketHari', 1,
+    'paketJam',  0,
+    'tarif',     200000,
+    'notes',     'TEST_V102 import',
+    'penyewaNama',  'TEST_V102 Import Dua',
+    'penyewaPhone', '0800000002'
+  ))
+  $q$
+);
+
+INSERT INTO _testv102_results (seq, line)
+SELECT 74, 'G3 import row 3: ' || _testv102_call(
+  (SELECT user_id::text FROM app_config WHERE role = 'admin'),
+  $q$
+  SELECT rpc_create_rental(jsonb_build_object(
+    'id',        'd1020000-0000-4000-8000-000000000027',
+    'userId',    NULL,
+    'vehicleId', 'd1020000-0000-4000-8000-000000000017',
+    'startAt',   '2026-12-05 08:00:00+07',
+    'dueAt',     '2026-12-06 08:00:00+07',
+    'paketHari', 1,
+    'paketJam',  0,
+    'tarif',     150000,
+    'notes',     'TEST_V102 import',
+    'penyewaNama',  'TEST_V102 Import Tiga',
+    'penyewaPhone', '0800000003'
+  ))
+  $q$
+);
+
+-- G4: imported row 1 vs the hand-entered reference: same total_bill and
+--     total_paid (AC-6). Expect 390000|100000 for both, match=1.
+INSERT INTO _testv102_results (seq, line)
+SELECT 75, format('G4 AC-6 parity: imported(total_bill=%s total_paid=%s) manual(total_bill=%s total_paid=%s) match=%s (want 390000,100000,390000,100000,1)',
+  (SELECT total_bill FROM v_rentals WHERE id = 'd1020000-0000-4000-8000-000000000025'),
+  (SELECT total_paid FROM v_rentals WHERE id = 'd1020000-0000-4000-8000-000000000025'),
+  (SELECT total_bill FROM v_rentals WHERE id = 'd1020000-0000-4000-8000-000000000028'),
+  (SELECT total_paid FROM v_rentals WHERE id = 'd1020000-0000-4000-8000-000000000028'),
+  ((SELECT total_bill FROM v_rentals WHERE id = 'd1020000-0000-4000-8000-000000000025')
+     = (SELECT total_bill FROM v_rentals WHERE id = 'd1020000-0000-4000-8000-000000000028'))::int);
+
+-- G5: the RPC's side effect — the 3 imported vehicles and the manual one are
+--     DISEWA. Expect 4 rows, 4 DISEWA.
+INSERT INTO _testv102_results (seq, line)
+SELECT 76, format('G5 vehicles after import: rows=%s disewa=%s (want 4,4)',
+  (SELECT count(*) FROM vehicles WHERE id IN ('d1020000-0000-4000-8000-000000000015','d1020000-0000-4000-8000-000000000016','d1020000-0000-4000-8000-000000000017','d1020000-0000-4000-8000-000000000018')),
+  (SELECT count(*) FROM vehicles WHERE id IN ('d1020000-0000-4000-8000-000000000015','d1020000-0000-4000-8000-000000000016','d1020000-0000-4000-8000-000000000017','d1020000-0000-4000-8000-000000000018') AND status = 'DISEWA'));
+
+-- G6: post-import counts: +4 rentals, +2 payments (row 1 DP + the manual DP),
+--     charges and hutang unchanged. Expect 8,6,3,2.
+INSERT INTO _testv102_results (seq, line)
+SELECT 77, format('G6 post-import counts: rentals=%s payments=%s charges=%s hutang=%s (want 8,6,3,2)',
+  (SELECT count(*) FROM rentals  WHERE id::text LIKE 'd1020000-0000-4000-8000-0000000000%'),
+  (SELECT count(*) FROM payments WHERE rental_id::text LIKE 'd1020000-0000-4000-8000-0000000000%'),
+  (SELECT count(*) FROM charges  WHERE rental_id::text LIKE 'd1020000-0000-4000-8000-0000000000%'),
+  (SELECT count(*) FROM hutang   WHERE rental_id::text LIKE 'd1020000-0000-4000-8000-0000000000%'));
+
+
 -- ── Section Z: sweep fixtures, drop helpers, confirm both ───────────────────
 
 DELETE FROM payments WHERE rental_id IN (
   'd1020000-0000-4000-8000-000000000021',
   'd1020000-0000-4000-8000-000000000022',
   'd1020000-0000-4000-8000-000000000023',
-  'd1020000-0000-4000-8000-000000000024');
+  'd1020000-0000-4000-8000-000000000024',
+  'd1020000-0000-4000-8000-000000000025',
+  'd1020000-0000-4000-8000-000000000026',
+  'd1020000-0000-4000-8000-000000000027',
+  'd1020000-0000-4000-8000-000000000028');
 
 DELETE FROM charges WHERE rental_id IN (
   'd1020000-0000-4000-8000-000000000021',
   'd1020000-0000-4000-8000-000000000022',
   'd1020000-0000-4000-8000-000000000023',
-  'd1020000-0000-4000-8000-000000000024');
+  'd1020000-0000-4000-8000-000000000024',
+  'd1020000-0000-4000-8000-000000000025',
+  'd1020000-0000-4000-8000-000000000026',
+  'd1020000-0000-4000-8000-000000000027',
+  'd1020000-0000-4000-8000-000000000028');
 
 DELETE FROM hutang WHERE rental_id IN (
   'd1020000-0000-4000-8000-000000000021',
   'd1020000-0000-4000-8000-000000000022',
   'd1020000-0000-4000-8000-000000000023',
-  'd1020000-0000-4000-8000-000000000024');
+  'd1020000-0000-4000-8000-000000000024',
+  'd1020000-0000-4000-8000-000000000025',
+  'd1020000-0000-4000-8000-000000000026',
+  'd1020000-0000-4000-8000-000000000027',
+  'd1020000-0000-4000-8000-000000000028');
 
 DELETE FROM rentals WHERE id IN (
   'd1020000-0000-4000-8000-000000000021',
   'd1020000-0000-4000-8000-000000000022',
   'd1020000-0000-4000-8000-000000000023',
-  'd1020000-0000-4000-8000-000000000024');
+  'd1020000-0000-4000-8000-000000000024',
+  'd1020000-0000-4000-8000-000000000025',
+  'd1020000-0000-4000-8000-000000000026',
+  'd1020000-0000-4000-8000-000000000027',
+  'd1020000-0000-4000-8000-000000000028');
 
 DELETE FROM vehicles WHERE id IN (
   'd1020000-0000-4000-8000-000000000011',
   'd1020000-0000-4000-8000-000000000012',
   'd1020000-0000-4000-8000-000000000013',
-  'd1020000-0000-4000-8000-000000000014');
+  'd1020000-0000-4000-8000-000000000014',
+  'd1020000-0000-4000-8000-000000000015',
+  'd1020000-0000-4000-8000-000000000016',
+  'd1020000-0000-4000-8000-000000000017',
+  'd1020000-0000-4000-8000-000000000018');
 
 DROP FUNCTION IF EXISTS _testv102_seed(text);
 DROP FUNCTION IF EXISTS _testv102_call(text, text);

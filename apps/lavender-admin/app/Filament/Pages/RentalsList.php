@@ -2,23 +2,37 @@
 
 namespace App\Filament\Pages;
 
+use App\Services\Supabase\SupabaseClient;
+use App\Services\Supabase\SupabaseException;
+use App\Support\SewaImport;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\RepeatableEntry\TableColumn as PreviewColumn;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
 
 final class RentalsList extends SupabaseListPage
@@ -41,6 +55,17 @@ final class RentalsList extends SupabaseListPage
     protected static ?string $title = 'Sewa';
 
     protected static ?int $navigationSort = 1;
+
+    /**
+     * Import preview, rebuilt from the uploaded file on every upload (PRD-11
+     * BR-2). Holds display fields only — the save step re-parses the file and
+     * re-validates against freshly fetched vehicles.
+     *
+     * @var list<array{line: int, name: string, plate: string, valid: bool, reason: string|null, data: array<string, mixed>}>
+     */
+    public array $importRows = [];
+
+    public ?string $importError = null;
 
     public function table(Table $table): Table
     {
@@ -113,6 +138,70 @@ final class RentalsList extends SupabaseListPage
                     ->action(fn (array $data) => $this->callRpc('rpc_create_rental', [
                         'payload' => $this->createPayload($data),
                     ], 'Sewa dibuat.')),
+                Action::make('import_rental')
+                    ->label('Impor sewa')
+                    ->icon(Heroicon::OutlinedArrowUpTray)
+                    ->modalWidth(Width::SevenExtraLarge)
+                    ->modalDescription(fn (Action $action): Htmlable => new HtmlString(
+                        'Satu baris per sewa, maksimal '.SewaImport::MAX_ROWS.' baris. Baris invalid tidak akan disimpan. '
+                        .($action->getModalAction('download_template')?->toHtml() ?? ''),
+                    ))
+                    ->registerModalActions([
+                        Action::make('download_template')
+                            ->label('Unduh template')
+                            ->icon(Heroicon::OutlinedArrowDownTray)
+                            ->link()
+                            ->action(fn (): StreamedResponse => SewaImport::template()),
+                    ])
+                    ->schema([
+                        FileUpload::make('file')
+                            ->label('File CSV')
+                            ->acceptedFileTypes([
+                                'text/csv', 'text/x-csv', 'application/csv', 'application/x-csv',
+                                'text/comma-separated-values', 'text/x-comma-separated-values',
+                                'text/plain', 'application/vnd.ms-excel',
+                            ])
+                            ->storeFiles(false)
+                            ->required()
+                            ->live()
+                            ->afterStateUpdated(function (?TemporaryUploadedFile $state): void {
+                                $this->previewImport($state);
+                            }),
+                        Text::make(fn (): ?string => $this->importError)
+                            ->color('danger')
+                            ->visible(fn (): bool => $this->importError !== null),
+                        Text::make(fn (): ?string => $this->importSummary())
+                            ->visible(fn (): bool => $this->importRows !== []),
+                        RepeatableEntry::make('import_preview')
+                            ->hiddenLabel()
+                            ->state(fn (): array => $this->importRows)
+                            ->table([
+                                PreviewColumn::make('Baris'),
+                                PreviewColumn::make('Penyewa'),
+                                PreviewColumn::make('Kendaraan'),
+                                PreviewColumn::make('Status'),
+                                PreviewColumn::make('Alasan'),
+                            ])
+                            ->schema([
+                                TextEntry::make('line'),
+                                TextEntry::make('name'),
+                                TextEntry::make('plate'),
+                                TextEntry::make('valid')
+                                    ->badge()
+                                    ->formatStateUsing(fn (bool $state): string => $state ? 'Valid' : 'Tidak valid')
+                                    ->color(fn (bool $state): string => $state ? 'success' : 'danger'),
+                                TextEntry::make('reason'),
+                            ])
+                            ->visible(fn (): bool => $this->importRows !== []),
+                    ])
+                    ->modalSubmitAction(fn (Action $action): Action => $action
+                        ->label('Simpan '.$this->validRowCount().' baris')
+                        ->disabled($this->validRowCount() === 0))
+                    ->action(function (array $data): void {
+                        $file = $data['file'] ?? null;
+
+                        $this->saveImport($file instanceof TemporaryUploadedFile ? $file : null);
+                    }),
             ])
             ->columns([
                 TextColumn::make('return_action')->label('')->view('filament.tables.columns.return-button'),
@@ -158,6 +247,133 @@ final class RentalsList extends SupabaseListPage
                         'Sewa dihapus.',
                     )),
             ]);
+    }
+
+    /**
+     * The preview step: rebuilds every row's verdict from the uploaded file and
+     * writes nothing (PRD-11 AC-3/AC-8). The validator only reads `vehicles`.
+     */
+    public function previewImport(?TemporaryUploadedFile $file): void
+    {
+        $this->importRows = [];
+        $this->importError = null;
+
+        if (! $file instanceof TemporaryUploadedFile) {
+            return;
+        }
+
+        $preview = $this->parseCsv($file);
+
+        $this->importError = $preview['error'];
+
+        // Preview carries display fields only; the save step re-reads `data` from
+        // the file, so keeping it here would double the Livewire payload per request.
+        $this->importRows = array_map(
+            fn (array $row): array => array_diff_key($row, ['data' => true]),
+            $preview['rows'],
+        );
+    }
+
+    /**
+     * Re-parses and re-validates before writing, so a vehicle taken since the
+     * preview is reported instead of saved. One `rpc_create_rental` per row that
+     * the preview approved, sequentially, through the same `createPayload()` the
+     * "Buat sewa" form uses (AC-6). A failed row never stops the next (BR-7).
+     */
+    public function saveImport(?TemporaryUploadedFile $file): void
+    {
+        if (! $file instanceof TemporaryUploadedFile) {
+            return;
+        }
+
+        $preview = $this->parseCsv($file);
+
+        if ($preview['error'] !== null) {
+            Notification::make()->title('Impor gagal')->body($preview['error'])->danger()->send();
+
+            return;
+        }
+
+        $fresh = collect($preview['rows'])->keyBy('line');
+
+        $saved = 0;
+        $failures = [];
+
+        foreach ($this->importRows as $row) {
+            if (! $row['valid']) {
+                continue; // Invalid rows were never approved and are never sent.
+            }
+
+            $current = $fresh->get($row['line']);
+
+            if (! is_array($current) || ! $current['valid']) {
+                $failures[] = 'baris '.$row['line'].': '.($current['reason'] ?? 'data berubah saat menyimpan');
+
+                continue;
+            }
+
+            try {
+                app(SupabaseClient::class)->rpc('rpc_create_rental', [
+                    'payload' => $this->createPayload($current['data']),
+                ]);
+
+                $saved++;
+            } catch (SupabaseException|ConnectionException $exception) {
+                $failures[] = 'baris '.$row['line'].': '.$exception->getMessage();
+            }
+        }
+
+        $this->importRows = [];
+        $this->importError = null;
+
+        $body = $saved.' disimpan · '.count($failures).' gagal';
+
+        if ($failures !== []) {
+            $body .= ' — '.implode('; ', array_slice($failures, 0, 10));
+
+            if (count($failures) > 10) {
+                $body .= '; … +'.(count($failures) - 10).' gagal lainnya';
+            }
+        }
+
+        $notification = Notification::make()->title('Impor selesai')->body($body);
+
+        ($failures === [] ? $notification->success() : $notification->warning())->send();
+    }
+
+    /**
+     * @return array{error: string|null, rows: list<array<string, mixed>>}
+     */
+    private function parseCsv(TemporaryUploadedFile $file): array
+    {
+        $stream = $file->readStream();
+
+        if (! is_resource($stream)) {
+            return ['error' => 'File tidak bisa dibaca.', 'rows' => []];
+        }
+
+        try {
+            return (new SewaImport($this->fetch('v_vehicle_summaries')))->parse($stream);
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    private function importSummary(): ?string
+    {
+        if ($this->importRows === []) {
+            return null;
+        }
+
+        $total = count($this->importRows);
+        $valid = $this->validRowCount();
+
+        return $total.' baris · '.$valid.' valid · '.($total - $valid).' tidak valid';
+    }
+
+    private function validRowCount(): int
+    {
+        return count(array_filter($this->importRows, fn (array $row): bool => $row['valid']));
     }
 
     /**
