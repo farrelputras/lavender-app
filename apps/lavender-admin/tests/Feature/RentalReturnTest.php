@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Auth\SupabaseUser;
 use App\Filament\Pages\RentalReturn;
 use App\Filament\Pages\RentalsList;
 use Filament\Facades\Filament;
@@ -248,6 +249,53 @@ class RentalReturnTest extends TestCase
             ->assertNotified(
                 Notification::make()->danger()->title('Gagal')->body('Rental not found or not ACTIVE'),
             );
+    }
+
+    // ─── BR-4: a blank tujuan stays SQL NULL, never "" ─────────────────────────
+
+    public function test_a_blank_tujuan_is_sent_as_json_null_not_an_empty_string(): void
+    {
+        $this->fakePanel(); // fixture tujuan is ''
+
+        Livewire::test(RentalReturn::class, ['rental' => self::RENTAL_ID])
+            ->call('submit');
+
+        $payload = null;
+
+        Http::assertSent(function (Request $request) use (&$payload): bool {
+            if ($request->url() !== 'https://supabase.test/rest/v1/rpc/rpc_close_rental') {
+                return false;
+            }
+
+            $payload = $request->data()['payload'] ?? null;
+
+            return true;
+        });
+
+        $this->assertIsArray($payload);
+        $this->assertArrayHasKey('tujuan', $payload);
+        $this->assertNull($payload['tujuan']);
+    }
+
+    // ─── The button's real path: ?rental= on a full HTTP GET ───────────────────
+
+    public function test_a_full_page_get_resolves_the_rental_from_the_query_string(): void
+    {
+        $this->fakePanel();
+
+        $this->actingAs(new SupabaseUser('admin-1', 'admin@example.test'), 'supabase')
+            ->get(RentalReturn::getUrl(['rental' => self::RENTAL_ID]))
+            ->assertOk()
+            ->assertSee('Penyewa: Budi');
+    }
+
+    public function test_a_full_page_get_refuses_a_non_active_rental_from_the_query_string(): void
+    {
+        $this->fakePanel([self::rental(['status' => 'COMPLETED'])]);
+
+        $this->actingAs(new SupabaseUser('admin-1', 'admin@example.test'), 'supabase')
+            ->get(RentalReturn::getUrl(['rental' => self::RENTAL_ID]))
+            ->assertRedirect(RentalsList::getUrl());
     }
 
     // ─── helpers ──────────────────────────────────────────────────────────────

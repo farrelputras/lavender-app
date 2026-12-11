@@ -244,7 +244,8 @@ final class RentalReturn extends Page
                 $data['extraFees'] ?? [],
             )),
             'discount' => (int) ($data['discount'] ?? 0),
-            'tujuan' => trim((string) ($data['tujuan'] ?? '')),
+            // Null, not "": the body's COALESCE keeps an existing tujuan (20260721150806_…sql:89).
+            'tujuan' => filled($data['tujuan'] ?? null) ? trim((string) $data['tujuan']) : null,
             'notes' => trim((string) ($data['notes'] ?? '')),
             'newPayments' => array_values(array_map(
                 fn (array $payment): array => [
