@@ -208,6 +208,73 @@ final class LiveRpcAcceptanceTest extends TestCase
         $this->assertSame(self::TAG.' catatan completed', $after['notes']);
     }
 
+    /**
+     * PRD-12 AC-4's `Sisa <= 0` half and AC-7's `DB == preview`: the panel's preview
+     * numbers (pinned on the same inputs by
+     * RentalReturnTest::test_the_preview_agrees_with_the_live_close_case_inputs)
+     * must be what the deployed RPC stores.
+     */
+    public function test_a_close_that_clears_the_bill_creates_no_hutang_and_matches_the_preview(): void
+    {
+        [$rentalId, $vehicleId] = $this->createRentalFixture(withPayment: false);
+
+        $returnedAt = Carbon::now()->startOfSecond();
+
+        // Inputs: subtotal 100000 (the AC-3 seed: tarif 100000 + add_on 0), one 25000
+        // fee, discount 0, one 125000 payment. Preview on these inputs: tagihan
+        // 100000 + 25000 - 0 = 125000, Sisa 125000 - 125000 = 0.
+        $this->client->rpc('rpc_close_rental', [
+            'p_rental_id' => $rentalId,
+            'payload' => [
+                'returnedAt' => $returnedAt->toIso8601String(),
+                'kondisiKembali' => ['bensinKotak' => 4, 'km' => 12000, 'photos' => []],
+                'subtotalSewa' => 100000,
+                'extraFees' => [['description' => self::TAG.' denda', 'amount' => 25000]],
+                'discount' => 0,
+                'tujuan' => null,
+                'notes' => self::TAG.' lunas',
+                'newPayments' => [[
+                    'amount' => 125000,
+                    'method' => 'CASH',
+                    'methodDescription' => null,
+                    'paidAt' => Carbon::now()->toIso8601String(),
+                    'notes' => self::TAG.' pelunasan',
+                ]],
+            ],
+        ]);
+
+        $closed = $this->rental($rentalId);
+
+        $this->assertNotNull($closed, 'The fixture rental disappeared after the close.');
+        $this->assertSame('COMPLETED', $closed['status']);
+
+        // AC-5: the typed return time and kondisi_kembali landed, and the car is free.
+        $this->assertSame(
+            $returnedAt->getTimestamp(),
+            Carbon::parse((string) $closed['returned_at'])->getTimestamp(),
+            'AC-5: returned_at is not the time the panel sent.',
+        );
+        $this->assertSame(4, (int) $closed['kondisi_kembali']['bensinKotak']);
+        $this->assertSame(12000, (int) $closed['kondisi_kembali']['km']);
+        $this->assertSame([], $closed['kondisi_kembali']['photos']);
+        $this->assertSame('TERSEDIA', $this->vehicleStatus($vehicleId), 'AC-5: the vehicle was not released.');
+
+        // AC-7: the DB stored exactly the tagihan and Sisa the panel's preview showed.
+        $this->assertSame(125000, (int) $closed['total_bill'], 'AC-7: DB tagihan differs from the preview tagihan (125000).');
+        $this->assertSame(125000, (int) $closed['total_paid']);
+        $this->assertSame(0, (int) $closed['total_bill'] - (int) $closed['total_paid'], 'AC-7: DB Sisa differs from the preview Sisa (0).');
+
+        // AC-4: Sisa <= 0 creates zero hutang.
+        $this->assertSame([], $this->hutangForRental($rentalId), 'AC-4: a cleared bill left a hutang behind.');
+
+        // AC-6: the fee landed as one charge and the clearing payment as one row.
+        $this->assertCount(1, $closed['charges'] ?? [], 'AC-6: the extra fee did not land as exactly one charge.');
+        $this->assertSame(25000, (int) $closed['charges'][0]['amount']);
+
+        $this->assertCount(1, $closed['payments'] ?? [], 'AC-6: the clearing payment did not land.');
+        $this->assertSame(125000, (int) $closed['payments'][0]['amount']);
+    }
+
     public function test_guest_and_dead_refresh_token_are_redirected_instead_of_erroring(): void
     {
         $this->get('/admin')->assertRedirect(Filament::getLoginUrl());

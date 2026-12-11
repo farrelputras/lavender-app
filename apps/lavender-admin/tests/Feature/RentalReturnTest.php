@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Auth\SupabaseUser;
 use App\Filament\Pages\RentalReturn;
 use App\Filament\Pages\RentalsList;
+use Filament\Actions\Action;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Http\Client\Request;
@@ -35,10 +37,16 @@ class RentalReturnTest extends TestCase
             self::rental(['id' => 'rental-completed', 'status' => 'COMPLETED']),
         ]);
 
-        Livewire::test(RentalsList::class)
+        $page = Livewire::test(RentalsList::class)
             ->assertSee('Proses pengembalian')
             ->assertSeeHtml('rental-return?rental=rental-active')
             ->assertDontSeeHtml('rental-return?rental=rental-completed');
+
+        // BR-1: it is the FIRST column, not merely present somewhere.
+        $this->assertSame(
+            'return_action',
+            array_key_first($page->instance()->getTable()->getColumns()),
+        );
     }
 
     public function test_the_sewa_table_renders_no_return_button_when_no_row_is_active(): void
@@ -199,8 +207,61 @@ class RentalReturnTest extends TestCase
         );
     }
 
-    // ─── AC-9 / BR-10: non-ACTIVE rentals are refused twice ────────────────────
+    /**
+     * The preview numbers the live close test asserts against the DB
+     * (LiveRpcAcceptanceTest::test_a_close_that_clears_the_bill_creates_no_hutang_and_matches_the_preview)
+     * must be these: tagihan 100000 + 25000 − 0 = 125000, Sisa 125000 − 125000 = 0.
+     */
+    public function test_the_preview_agrees_with_the_live_close_case_inputs(): void
+    {
+        $this->fakePanel([self::rental(['tarif' => 100000])]);
 
+        Livewire::test(RentalReturn::class, ['rental' => self::RENTAL_ID])
+            ->fillForm([
+                'subtotalSewa' => 100000,
+                'discount' => 0,
+                'extraFees' => [['description' => 'Denda telat', 'amount' => 25000]],
+            ])
+            ->assertSee('125.000');
+
+        Livewire::test(RentalReturn::class, ['rental' => self::RENTAL_ID])
+            ->fillForm([
+                'subtotalSewa' => 100000,
+                'discount' => 0,
+                'extraFees' => [['description' => 'Denda telat', 'amount' => 25000]],
+                'newPayments' => [[
+                    'amount' => 125000,
+                    'method' => 'CASH',
+                    'methodDescription' => null,
+                    'paidAt' => '2026-12-11 00:00:00',
+                    'notes' => null,
+                ]],
+            ])
+            ->assertSee('Rp 0');
+    }
+
+    // ─── AC-2: the page shows one rental, the one in the URL ───────────────────
+
+    public function test_the_page_renders_only_the_rental_named_in_the_url(): void
+    {
+        Http::fake([
+            'supabase.test/rest/v1/v_rentals?*' => Http::response([
+                self::rental(['id' => 'rental-other']),
+                self::rental(),
+            ]),
+            'supabase.test/rest/v1/v_rental_list?*' => Http::response([
+                ['id' => 'rental-other', 'user_name' => 'Citra', 'vehicle_name' => 'Xenia', 'vehicle_plate' => 'BK 2 BB'],
+                ['id' => self::RENTAL_ID, 'user_name' => 'Budi', 'vehicle_name' => 'Avanza', 'vehicle_plate' => 'BK 1 AA'],
+            ]),
+            'supabase.test/rest/v1/rpc/*' => Http::response(null, 204),
+        ]);
+
+        Livewire::test(RentalReturn::class, ['rental' => self::RENTAL_ID])
+            ->assertSee('Penyewa: Budi')
+            ->assertDontSee('Citra');
+    }
+
+    // ─── AC-9 / BR-10: non-ACTIVE rentals are refused twice ────────────────────
     public function test_a_non_active_rental_is_refused_when_its_url_is_opened(): void
     {
         foreach (['COMPLETED', 'CANCELLED'] as $status) {
@@ -231,6 +292,25 @@ class RentalReturnTest extends TestCase
         Http::assertNotSent(fn (Request $request): bool => $request->url() === 'https://supabase.test/rest/v1/rpc/rpc_close_rental');
     }
 
+    // ─── AC-10 / BR-11: the two old row actions stay labelled buttons ──────────
+
+    public function test_update_notes_and_delete_render_as_labelled_buttons_with_the_delete_confirmation(): void
+    {
+        $this->fakePanel();
+
+        $page = Livewire::test(RentalsList::class)
+            ->assertSee('Ubah catatan')
+            ->assertSee('Hapus');
+
+        $page->assertActionExists(
+            TestAction::make('update_rental')->table(self::RENTAL_ID),
+            fn (Action $action): bool => $action->isButton(),
+        )->assertActionExists(
+            TestAction::make('delete_rental')->table(self::RENTAL_ID),
+            fn (Action $action): bool => $action->isButton() && $action->isConfirmationRequired(),
+        );
+    }
+
     // ─── BR-8: failure keeps the page open with the typed values ───────────────
 
     public function test_a_failed_close_shows_the_postgres_message_and_keeps_the_values(): void
@@ -246,6 +326,9 @@ class RentalReturnTest extends TestCase
             ->call('submit')
             ->assertNoRedirect()
             ->assertSchemaStateSet(['subtotalSewa' => 360000])
+            // AC-8's anti-double-submit mechanism is a browser attribute; the actual
+            // double click is a browser gate, this pins that the attribute is rendered.
+            ->assertSeeHtml('wire:loading.attr="disabled"')
             ->assertNotified(
                 Notification::make()->danger()->title('Gagal')->body('Rental not found or not ACTIVE'),
             );

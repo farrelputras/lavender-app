@@ -38,7 +38,8 @@ Non-2xx body is `{code,message,details,hint}` — surface `message`; the RPCs ra
 - `rpc_update_rental` and `rpc_update_payment` take the second argument named literally **`patch`**, not
   `p_patch`.
 - Delete RPCs take `p_<entity>_id` (`p_rental_id`, `p_hutang_id`, `p_user_id`, `p_vehicle_id`).
-- All seven write RPCs return `VOID` — any 2xx is success.
+- Six of the seven write RPCs return `VOID`; `rpc_close_rental` returns `jsonb`
+  `{rentalId, hutangId}`, which the panel's `rpc()` discards — for all seven, any 2xx is success.
 - `rpc_get_dashboard_summary` takes `{}`.
 - Full path/body list: `docs/reports/admin-panel-v0-log.md` §① return.
 

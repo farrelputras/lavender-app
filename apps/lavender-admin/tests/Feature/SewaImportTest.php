@@ -221,6 +221,13 @@ class SewaImportTest extends TestCase
                 ->success());
 
         $this->assertCount(2, $this->createRentalCalls());
+
+        // AC-8: the save loop writes through rpc_create_rental only — no table write,
+        // so users/payments/hutang are untouched and vehicles change only via the RPC.
+        Http::assertNotSent(function (Request $request): bool {
+            return in_array($request->method(), ['POST', 'PATCH', 'PUT', 'DELETE'], true)
+                && $request->url() !== 'https://supabase.test/rest/v1/rpc/rpc_create_rental';
+        });
     }
 
     public function test_an_imported_payload_is_identical_to_the_buat_sewa_payload_for_the_same_fields(): void
