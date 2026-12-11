@@ -1,10 +1,10 @@
 # PRD-11 — Sewa bisa diisi banyak sekaligus dari satu file
 
 - **PRD:** 11 — refer to this as **PRD-11**. Third PRD for `apps/lavender-admin/`.
-- **Status:** ⏳ **DELIVERED — code complete 2026-12-11**, admin-panel v1.0.2
-  (`docs/releases/admin-panel-v1-0-2.md`; report `docs/reports/admin-panel-v1-0-2.md`). All ACs closed at
-  the panel surface; the DB half of AC-3/6/8 awaits the live verification SQL. Product amended BR-3/BR-5/
-  AC-2/AC-10 to the 22-column template `(A-1)`, 2026-12-09.
+- **Status:** ✅ **SHIPPED 2026-12-11**, admin-panel v1.0.2 (`docs/releases/admin-panel-v1-0-2.md`; report
+  `docs/reports/admin-panel-v1-0-2.md`). Every AC closed: panel surface by tests, DB half by
+  `verification/admin-panel-v1-0-2.sql` A–G + Z on production. Product amended BR-3/BR-5/AC-2/AC-10 to the
+  22-column template `(A-1)`, 2026-12-09.
 - **Author:** Product · 2026-12-09 (request from Farrel).
 - **Priority:** medium. Today each sewa is typed into a modal, one at a time.
 - **Related:** **PRD-10** (`docs/prd/PRD-10-buat-sewa-form.md`, approved 2026-12-09) — decides whether a

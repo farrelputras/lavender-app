@@ -387,3 +387,41 @@ verification README documented; README corrected.
 
 **Served with `php artisan serve --port=8123`** (background, local). The server is still up; kill it before
 committing anything that assumes port freedom.
+
+## Live gates — both closed 2026-12-11 by Farrel's run + a Lead re-run with correct shell syntax
+
+### `docs/verification/admin-panel-v1-0-2.sql` — **all sections passed on production**
+
+Run by Farrel: `npx supabase db query --remote -f docs/verification/admin-panel-v1-0-2.sql`
+(target `lavender-app-supabase` / `tuufzjxoprjsrrkagncz`).
+
+| Section | Observed |
+|---|---|
+| A | `COMPLETED`, `returned_at` 2026-12-10 08:30:00, `subtotal` 120000, `discount` 15000, `kondisi_kembali` exact `{"km":12345,"photos":[],"bensinKotak":5}`, one charge 25000, one CASH payment 50000, `total_bill` 130000 / paid 50000 / sisa 80000, **one userless hutang 80000 AKTIF**, vehicle `TERSEDIA` |
+| B | fully paid → **hutang rows 0**; `LAINNYA` payment stored `method_description = "Tunai kantor"` — direct proof the body reads `methodDescription`, not `description` (D-40) |
+| C | `GREATEST(0, …)`: 10000 − 50000 → `total_bill 0`, sisa 0, zero hutang |
+| D | re-close RAISEs `Rental d1020000-… not found or not ACTIVE`; status/charges/payments/hutang/notes unchanged |
+| E | pre-existing charge + DP counted **exactly once**: 2 charges / 30000, `total_bill` 130000, paid 70000, hutang 60000 |
+| F | hutang iff sisa>0 across four fixtures: `2` hutang, `0` sisa>0 without, `0` sisa=0 with |
+| G | preview wrote nothing (4/4/3/2 unchanged); 3 imported + 1 hand-entered; **AC-6 `match=1` at `total_bill` 390000, paid 100000**; 4 vehicles `DISEWA`; post-import +4 rentals / +2 payments |
+| Z | sweep all zero, `TEST_V102` tagged rows 0, helpers 0 |
+
+**Lead confirmed independently after the run:** production counts back to `rentals 10 · payments 7 · hutang 1 ·
+charges 5 · vehicles TERSEDIA 22`, `TEST_V10%` tagged rentals 0.
+
+### `LIVE_ACCEPTANCE=1` suite — **9 tests / 78 assertions passed** (46.9 s)
+
+Farrel's first attempt used PowerShell syntax (`$env:LIVE_ACCEPTANCE="1"`) inside **bash**, so the var never
+reached PHPUnit and all 9 live tests skipped with `bash: :LIVE_ACCEPTANCE=1: command not found`. The correct
+invocation is POSIX — env assignment on the same line:
+
+```
+LIVE_ACCEPTANCE=1 ./vendor/bin/phpunit --no-configuration --bootstrap vendor/autoload.php tests/Live/LiveRpcAcceptanceTest.php
+```
+
+Lead re-ran it that way: **9 passed, 78 assertions**, including the new
+`test_a_close_that_clears_the_bill_creates_no_hutang_and_matches_the_preview`. Production counts verified
+back to baseline afterwards.
+
+**Lesson worth keeping:** the test file's own docblock already gave the POSIX form; the Lead's earlier answer
+translated it to PowerShell without saying which shell it targeted, and the shell won.

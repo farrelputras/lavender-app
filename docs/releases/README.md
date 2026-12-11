@@ -26,9 +26,19 @@ ever ships OTA, an APK, a `version` bump or hosting — rollback is `git revert`
 
 | Rel | Date | State | Data change | Tests | Docs |
 |---|---|---|---|---|---|
+| **admin-panel v1.0.2** | 2026-12-11 | ✅ closed | none — no migration, no RPC | 87 / 393 (+9 live / 78) | `admin-panel-v1-0-2.md` · `reports/admin-panel-v1-0-2.md` (+ `-log`, `-tests`) · `verification/admin-panel-v1-0-2.sql` |
 | **admin-panel v1.0.1** | 2026-12-09 | ✅ closed | migration `20261209102217` applied (local = remote) | 59 / 262 | `admin-panel-v1-0-1.md` · `reports/admin-panel-v1-0-1.md` (+ `-log`, `-tests`) · `verification/admin-panel-v1-0-1.sql` |
 | **admin-panel v1** | 2026-12-08 | ✅ closed (untagged baseline) | none | 39 / 39 | `reports/admin-panel-v1.md` |
 | **admin-panel v0** | 2026-12-08 | ✅ closed (untagged baseline) | none | 21 / 68 (+8 live) | `reports/admin-panel-v0.md` · `-tests.md` |
+
+**admin-panel v1.0.2 — "import sewa, close sewa."** PRD-12 put the first action column and a return page on
+the Sewa list: prefill from `v_rentals`, a display-only *pratinjau* `Sisa`, one `rpc_close_rental` call, no
+money arithmetic in PHP. PRD-11 added a 22-column CSV import with a preview that writes nothing, one
+`rpc_create_rental` per valid row through the create form's own payload builder, and a 500-row cap. Every
+DB-only criterion is proven live: the verification script passed A–G + Z with counts restored, and the live
+suite (9 tests / 78 assertions) closed the *Sisa ≤ 0 → zero hutang* half. Two decisions outlive the release:
+the preview mirrors the RPC's `GREATEST(0, …)` clamp that PRD-12 BR-7's text omits, and imported rentals
+are userless, so the v1.0.1 interim rule now covers imports too.
 
 **admin-panel v1.0.1 — "find a sewa, write the paper form."** PRD-9 gave the Sewa list Kategori/Kendaraan/
 Plat columns plus search, status filter and two sorts, display-only (no new `SupabaseClient` method). PRD-10

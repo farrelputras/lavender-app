@@ -198,9 +198,21 @@ Uses disposable fixtures tagged `TEST_V102`, self-cleans, ends with a zero-row s
 residue check. `_testv102_call` / `_testv102_seed` follow the same two rules as v1.0.1's helpers and
 are dropped in Section Z.
 
-**NOT YET RUN** — written 2026-12-11 with the page:
-`npx supabase db query --linked -f docs/verification/admin-panel-v1-0-2.sql`.
-The PRD-11 import section is appended before Section Z by its own dispatch.
+**Run against production Supabase (`tuufzjxoprjsrrkagncz`) on 2026-12-11 — every section passed**, rows
+restored, zero fixtures and zero helpers left. Run with:
+`npx supabase db query --remote -f docs/verification/admin-panel-v1-0-2.sql`.
+The PRD-11 import section (G) was appended before Section Z by its own dispatch.
+
+| Result | Evidence |
+|---|---|
+| A | one userless `hutang` 80000, `total_bill` 130000, `returned_at` verbatim, `kondisi_kembali` exact, vehicle `TERSEDIA` |
+| B | fully-paid close → **hutang rows 0**, and a `LAINNYA` payment stored `method_description = "Tunai kantor"` — the body reads `methodDescription` |
+| C | `GREATEST(0, …)` holds: subtotal 10000 − discount 50000 → `total_bill 0`, no hutang |
+| D | the re-close RAISEs `Rental … not found or not ACTIVE`; status/charges/payments/hutang/notes unchanged |
+| E | pre-existing charge + DP counted exactly once (2 charges, `total_bill` 130000, `total_paid` 70000, hutang 60000) |
+| F | hutang iff Sisa > 0 across all four fixtures: `2` hutang, `0` sisa>0 without hutang, `0` sisa=0 with hutang |
+| G | preview wrote nothing (counts 4/4/3/2 unchanged); 3 imported rows + 1 hand-entered; **AC-6 parity `match=1` at `total_bill` 390000**; 4 vehicles `DISEWA`; post-import counts +4 rentals / +2 payments |
+| Z | sweep all zero, `TEST_V102` tagged rows 0, helpers 0 |
 
 | Section | What it proves |
 |---|---|

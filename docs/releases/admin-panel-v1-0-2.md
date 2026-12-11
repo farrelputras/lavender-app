@@ -1,7 +1,8 @@
 # Admin panel v1.0.2 — Import sewa, close sewa
 
-- **Status:** 🟢 **Code complete 2026-12-11** — `87 / 393` tests, reviewer signed off. **Live gates owed by
-  Farrel** (verification SQL, browser click-through). Record: `docs/reports/admin-panel-v1-0-2.md`.
+- **Status:** ✅ **Closed 2026-12-11** — `87 / 393` tests, reviewer signed off, every live gate passed on
+  production (verification SQL A–G + Z, 9/78 live tests, browser click-through).
+  Record: `docs/reports/admin-panel-v1-0-2.md`.
 - **Delivers:** **PRD-11** (`docs/prd/PRD-11-sewa-bulk-import.md`) + **PRD-12**
   (`docs/prd/PRD-12-panel-return-process.md`, detail: `…-notes.md`) — authoritative requirements +
   acceptance. Not restated here.
@@ -47,10 +48,9 @@ All of PRD-11 and PRD-12 shipped. Nothing cut. Settled during scoping:
       hutang arithmetic in PHP, preview reproduces the body's `GREATEST(0, …)`.
 - [x] **Preview writes nothing** (PRD-11 AC-3/AC-8) — proven live 2026-12-11: row counts identical across a
       3-row and a 500-row preview.
-- [ ] **Self-cleaning live smoke test** (`docs/verification/admin-panel-v1-0-2.sql`, sections A–G + Z) —
-      **never executed**. It carries every DB-only AC plus the close + 3-row import → cleanup proof.
-- [ ] **New live test** `test_a_close_that_clears_the_bill_creates_no_hutang…` — written, needs
-      `LIVE_ACCEPTANCE=1` and real credentials.
+- [x] **Self-cleaning live smoke test** (A–G + Z) — **passed on production 2026-12-11**, counts restored,
+      zero fixtures, zero helpers.
+- [x] **New live test** `…creates_no_hutang…` — **passed**: live suite 9 tests / 78 assertions.
 - [x] **Browser click-through** — done live 2026-12-11 (Lead, Chrome DevTools): ACTIVE-only first column,
       return page + prefill + preview, COMPLETED URL refused, template = 22 CRLF columns, 501 rejected,
       500 previewed, zero console errors.
@@ -67,13 +67,14 @@ All of PRD-11 and PRD-12 shipped. Nothing cut. Settled during scoping:
 ## Implementation outcome
 
 **2026-12-11.** Five commits (`c57ac52`, `608b132`, `4aef34a`, `b5e1c78`, `c82426a`); suite **87 / 393**,
-0 risky. **PRD-12 and PRD-11 are code-complete against every AC that can be proven without a live DB or a
-browser**; the DB half of AC-3/4/5/6/7/8 and the visual half of AC-1/2/8/10 are the gates above.
+0 risky. **Every AC of both PRDs is closed** — the panel surface by tests, the DB half by
+`verification/admin-panel-v1-0-2.sql` A–G + Z on production (AC-6 parity `total_bill` 390000 on both the
+imported and the hand-entered rental), the no-hutang half by the live suite (9 / 78), and the visual half by
+the browser click-through.
 
 **Deviations:** payment key `methodDescription` (the plan's `description` was wrong — D-40); preview clamps
 `max(0, …)` as the body does (D-41, PRD-12 BR-7 owes the wording); `maxValue(8)` on the create form
 (D-42, `[by-Farrel]`). **No import was truncated at 500 rows** — the cap rejects 501+ before any RPC.
 
-**Still open:** the four live gates · PRD-12 BR-7 wording (Product) · PRD-12 OQ-1 (Farrel) · the 500-RPC
-ceiling, untested end to end · the v1.0.1 interim rule now covers imported (userless) rentals until the
-v1.0.6 OTA ships.
+**Still open:** PRD-12 BR-7 wording (Product) · PRD-12 OQ-1 (Farrel) · the 500-RPC ceiling, untested end
+to end · the v1.0.1 interim rule now covers imported (userless) rentals until the v1.0.6 OTA ships.

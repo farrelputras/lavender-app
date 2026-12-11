@@ -1,7 +1,7 @@
 # PRD-12 — Sewa bisa dikembalikan dari panel
 
 - **PRD:** 12 — rujuk sebagai **PRD-12**. PRD keempat untuk `apps/lavender-admin/`.
-- **Status:** ⏳ **DELIVERED — code complete 2026-12-11**, admin-panel v1.0.2 (`docs/releases/admin-panel-v1-0-2.md`; report `docs/reports/admin-panel-v1-0-2.md`). Reviewer signed off on the close payload; the DB half of AC-4/5/6/7 awaits the live verification SQL + `LIVE_ACCEPTANCE=1`. **BR-7's text omits the preview clamp the body applies** — Product amendment owed (D-41).
+- **Status:** ✅ **SHIPPED 2026-12-11**, admin-panel v1.0.2 (`docs/releases/admin-panel-v1-0-2.md`; report `docs/reports/admin-panel-v1-0-2.md`). Reviewer signed off on the close payload; AC-4/5/6/7 proven live (SQL A–G + the `LIVE_ACCEPTANCE=1` suite). **BR-7's text omits the preview clamp the body applies** — Product amendment owed (D-41).
 - **Author:** Product · 2026-12-09 (permintaan Farrel; panel v1 delivered 2026-12-08). **Priority:**
   tinggi — panel bisa membuat sewa tapi tidak bisa menutupnya; satu-satunya jalan tutup adalah HP Mom.
 - **Related:** `docs/prd/PRD-9-sewa-table-findability.md` · `docs/prd/PRD-10-buat-sewa-form.md` ·

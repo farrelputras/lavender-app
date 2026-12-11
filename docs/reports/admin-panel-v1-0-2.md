@@ -4,7 +4,9 @@
 - **Implementation plan:** `docs/superpowers/plans/2026-12-11-admin-panel-v1-0-2.md` · **Test record:** `docs/reports/admin-panel-v1-0-2-tests.md` (pass-with-gaps; every gap is a live/browser gate, none a defect)
 - **Baseline, dispatch briefs, per-dispatch findings, routing record:** `docs/reports/admin-panel-v1-0-2-log.md`
 - **Lead session:** `9router/free-to-paid` — Fable/Opus never available; same deviation accepted for v0 (D-9) and v1.0.1.
-- **Status:** 🟢 **Code complete 2026-12-11**, **browser click-through passed** — `87 / 393` tests, reviewer sign-off, scope guard clean. Two live gates left, both write fixtures: the verification SQL and the `LIVE_ACCEPTANCE=1` close test. Local dev only — no hosting/OTA/APK.
+- **Status:** ✅ **Complete 2026-12-11** — `87 / 393` tests, reviewer sign-off, scope-guard clean, **all live
+  gates closed**: verification SQL A–G + Z passed on production with row counts restored, and the live suite
+  (9 / 78) proved the no-hutang half. Local dev only — no hosting/OTA/APK.
 
 ## Post-execution state (measured by the Lead, not quoted)
 
@@ -48,12 +50,15 @@ Four dispatches in planned order plus two developer follow-ups; the `developer-b
 - [x] **Preview writes nothing — live row counts** (PRD-11 AC-3/AC-8) — closed live 2026-12-11:
       preview of 3 valid rows and of a 500-row file left `rentals 10 · payments 7 · hutang 1 · charges 5 ·
       TERSEDIA 22` identical before and after
-- [ ] ⏳ **Live smoke test** `docs/verification/admin-panel-v1-0-2.sql` (A–G + Z) — **never executed**; carries every DB-only AC plus the 3-row import → close → cleanup proof
+- [x] **Live smoke test** `docs/verification/admin-panel-v1-0-2.sql` (A–G + Z) — **passed on production
+      2026-12-11**: every section green, AC-6 parity `total_bill` 390000 on both sides, sweep all zero,
+      `TEST_V102` rows 0, helpers 0
 - [x] **Browser click-through** — closed live 2026-12-11 (Lead, Chrome DevTools): first column holds
       the return button on ACTIVE rows only, `Buat sewa` + `Impor sewa` side by side, return page renders
       context + prefill + *pratinjau* Rp 30.000, a COMPLETED rental's URL redirects to the list, template
       downloads as 22 CRLF columns, 501 rejected with the message, 500 accepted and previewed
-- [ ] ⏳ **New live test** `test_a_close_that_clears_the_bill_creates_no_hutang…` — needs `LIVE_ACCEPTANCE=1` with real env
+- [x] **New live test** `test_a_close_that_clears_the_bill_creates_no_hutang…` — **passed**: full live suite
+      **9 tests / 78 assertions** in 46.9 s; production counts back to `10 / 7 / 1 / 5`, zero tagged rows
 - [x] Docs same pass: `admin-panel.md:41` corrected (`rpc_close_rental` returns `jsonb`), `docs/status.md`, both PRD status lines, this release's outcome
 
 ## Open items for Farrel
