@@ -20,6 +20,9 @@ const DIR_RULES = [
   { dir: "docs/reports", budget: 80, include: /^v[\d-]+\.md$/ },
   { dir: "docs/releases", budget: 80, exclude: /^README\.md$/ },
   { dir: "docs/prd", budget: 120, include: /^PRD-.*\.md$/, exclude: /-notes\.md$/ },
+  // Tickets (docs/doc-conventions.md § Tickets). No detail file: past 40 lines the
+  // requirement is a PRD, so growth is a promotion, not an overflow to relocate.
+  { dir: "docs/tickets", budget: 40, include: /^(AP|MO)-\d+.*\.md$/ },
 ]
 
 /**
@@ -117,6 +120,7 @@ console.log(`\n${over.length} file(s) over budget.`)
 console.log("Move detail to the paired file:")
 console.log("  docs/reports/<v>.md  -> docs/reports/<v>-log.md")
 console.log("  docs/prd/<slug>.md   -> docs/prd/<slug>-notes.md")
+console.log("  docs/tickets/<ID>.md -> a PRD (docs/doc-conventions.md § Tickets)")
 console.log("  known-technical-debt -> docs/debt/<n>-<slug>.md")
 console.log("See docs/doc-conventions.md. Do NOT add to GRANDFATHERED to silence this.")
 process.exit(1)

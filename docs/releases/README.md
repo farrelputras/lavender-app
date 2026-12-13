@@ -7,6 +7,10 @@ Per-release detail lives in the spec (`docs/releases/v1-0-N.md`) and the executi
 (`docs/reports/v1-0-N.md`). **Open releases and their outstanding obligations stay in
 `docs/status.md`** — this file is the closed record.
 
+**A release may close AP/MO tickets with no PRD behind it.** List their IDs (`MO-3`, `AP-1`) in the
+**Docs** column: for a tickets-only release that cell is the whole requirement record. Rule + shape:
+`docs/doc-conventions.md` § Tickets.
+
 | Rel | Date | State | Channel / runtime / update group | Tests | Docs |
 |---|---|---|---|---|---|
 | **v1.0.5** | 2026-07-30 | ⏳ published OTA, awaiting Mom (AC-12) | `preview` / `1.0.0` / `53800cd0-6c09-4c77-9e76-1f41977d3a3c` | 65 suites / 328 | `v1-0-5.md` · `reports/v1-0-5.md` (~4,000 lines) · `reports/v1-0-5-visual-audit.md`. **Not yet merged to `master`.** |

@@ -15,7 +15,8 @@ Role-based agents + workflow for LAVENDER. Design: `docs/superpowers/specs/2026-
 - The main session is the only orchestrator. Subagents run once and return one message; they cannot
   talk to you mid-run, message each other, or spawn subagents.
 - **Files are the contract between role-sessions:**
-  `docs/prd/<slug>.md` → `docs/releases/<version>.md` → `docs/reports/<version>.md`.
+  `docs/prd/<slug>.md` (big) or `docs/tickets/<AP|MO>-N-<slug>.md` (small) → `docs/releases/<version>.md`
+  → `docs/reports/<version>.md`. **"Tickets" is the umbrella — a PRD is a ticket too.**
 - **The lead halts for approval before executing.** `/lead` writes the pre-execution state + dispatch
   plan into `docs/reports/<version>.md`, hands it to Farrel, and dispatches no subagent until he
   approves; the post-execution sections are filled in afterward.

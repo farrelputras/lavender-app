@@ -56,6 +56,7 @@ Treat the money rule as a constraint on the admin build, not as a settled decisi
 | `docs/releases/` | Per-release specs — **`v1-0-5.md` is the open one** |
 | `docs/reports/` | Execution + test records per release, and the Mom-facing visual audits |
 | `docs/prd/` | PRD-1 ✅ shipped (amended A-1) · PRD-2 PDDIKTI · PRD-3 v1.1 backend · PRD-4 ⏳ delivered v1.0.4 (**amended A-1**) · PRD-5 ⏳ delivered v1.0.4 · PRD-6 **gated behind PRD-8, not started** · PRD-7 Beranda · PRD-8 ⏳ delivered v1.0.5 (**amended A-1, A-2**) · PRD-9 ✅ shipped admin v1.0.1 · PRD-10 ✅ shipped admin v1.0.1 (**amended A-1**) · PRD-11 sewa bulk import (scheduled v1.0.2) · PRD-12 panel return process (scheduled v1.0.2) |
+| `docs/tickets/` | 🔴 `AP-N` (admin panel) / `MO-N` (mobile ops) — the **small** requirement tickets. Rule + tripwire: `docs/doc-conventions.md` § Tickets |
 | `docs/known-technical-debt.md` | Standing debt register — a 24-row index (status · owed by); each item's prose is `docs/debt/<n>-<slug>.md` |
 | `docs/verification/` | SQL scripts that verify live DB behavior (RLS, `SECURITY DEFINER` RPCs) — read its README before writing a new one |
 | `docs/agents/` | Agent playbooks — read its `README.md` before running a role |
@@ -69,8 +70,10 @@ Treat the money rule as a constraint on the admin build, not as a settled decisi
 Role-based delivery agents + workflow. **Canonical playbooks: `docs/agents/` — read its `README.md`.**
 `/product`, `/pm`, `/lead` are session **skills** (run in your session; set the model to match);
 `product`/`pm`/`lead`/`developer-backend`/`developer-frontend`/`tester` are **subagents** (models pinned
-in `.claude/agents/`). Files are the handoff contract between role-sessions: `docs/prd/` (PRDs) →
-`docs/releases/` (release plans) → `docs/reports/` (release + test reports). `/lead` runs **gated**: it
+in `.claude/agents/`). Files are the handoff contract between role-sessions: `docs/prd/` (the big PRDs)
++ `docs/tickets/` (the small AP/MO ones) → `docs/releases/` (release plans) → `docs/reports/` (release +
+test reports). 🔴 **A PRD is the big; medium/small single-app work is a ticket** — tripwire in
+`docs/doc-conventions.md` § Tickets, and **"tickets" includes PRDs**. `/lead` runs **gated**: it
 writes its pre-execution state + dispatch plan into the release report and **halts for Farrel's approval
 before dispatching any subagent**, then fills in the post-execution sections after.
 Design, plan + end-to-end verification record: `docs/superpowers/{specs,plans}/2026-07-16-agent-system*.md`.
